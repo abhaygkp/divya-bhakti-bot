@@ -8,8 +8,13 @@ import asyncio
 import random
 import subprocess
 import urllib.parse
-import requests
 from PIL import Image, ImageDraw
+
+# MoviePy 1.0.3 + Pillow 10+ compatibility patch
+if not hasattr(Image, "ANTIALIAS"):
+    Image.ANTIALIAS = Image.Resampling.LANCZOS
+
+import requests
 import numpy as np
 from google import genai
 from google.genai import types
@@ -89,7 +94,6 @@ def split_text_chunks(text, max_len=170):
 
 
 def create_voiceover(text, output_file="voice.mp3"):
-    # Layer 1: Edge-TTS (SwaraNeural & MadhurNeural)
     for voice in ["hi-IN-SwaraNeural", "hi-IN-MadhurNeural"]:
         for attempt in range(2):
             try:
@@ -102,7 +106,6 @@ def create_voiceover(text, output_file="voice.mp3"):
                 print(f"Edge-TTS {voice} failed: {e}")
                 time.sleep(3)
 
-    # Layer 2: Google Translate Hindi TTS fallback (No API key needed)
     try:
         print("Falling back to Google Hindi TTS...")
         chunks = split_text_chunks(text, max_len=170)
@@ -125,7 +128,6 @@ def create_voiceover(text, output_file="voice.mp3"):
     except Exception as e:
         print(f"Google Hindi TTS failed: {e}")
 
-    # Layer 3: Offline FFmpeg ambient spiritual tone fallback so pipeline never crashes
     print("Using offline ambient tone fallback...")
     subprocess.run(
         [
@@ -186,28 +188,27 @@ def generate_images(prompts):
         )
         saved = False
 
-        # Layer 1: Official Google Imagen 3 via GEMINI_API_KEY
+        # Layer 1: Gemini native image generation
         try:
-            print(f"Generating Image {i+1} via Google Imagen 3...")
-            res = client.models.generate_images(
-                model="imagen-3.0-generate-002",
-                prompt=full_prompt,
-                config=types.GenerateImagesConfig(
-                    number_of_images=1,
-                    aspect_ratio="9:16",
-                    output_mime_type="image/jpeg",
+            print(f"Generating Image {i+1} via Gemini Image...")
+            res = client.models.generate_content(
+                model="gemini-2.5-flash-image",
+                contents=full_prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE"],
                 ),
             )
-            if res.generated_images:
-                img_bytes = res.generated_images[0].image.image_bytes
-                img = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((720, 1280))
-                img.save(filename, "JPEG", quality=92)
-                saved = True
-                print(f"Image {i+1} generated via Imagen 3.")
+            for part in res.candidates[0].content.parts:
+                if part.inline_data:
+                    img = Image.open(io.BytesIO(part.inline_data.data)).convert("RGB").resize((720, 1280))
+                    img.save(filename, "JPEG", quality=92)
+                    saved = True
+                    print(f"Image {i+1} generated via Gemini Image.")
+                    break
         except Exception as e:
-            print(f"Imagen 3 unavailable for Image {i+1}: {e}")
+            print(f"Gemini Image unavailable for Image {i+1}: {e}")
 
-        # Layer 2: Pollinations.ai fallback with browser User-Agent
+        # Layer 2: Pollinations.ai fallback
         if not saved:
             encoded_prompt = urllib.parse.quote(full_prompt)
             for attempt in range(2):
@@ -225,7 +226,7 @@ def generate_images(prompts):
                     print(f"Pollinations retry {attempt+1} failed for Image {i+1}: {e}")
                     time.sleep(3)
 
-        # Layer 3: Local spiritual golden-mandala canvas so pipeline never crashes
+        # Layer 3: Local spiritual golden-mandala canvas
         if not saved:
             print(f"Using built-in spiritual canvas for Image {i+1}.")
             create_fallback_spiritual_image(filename, variant=i)
