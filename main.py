@@ -19,7 +19,7 @@ from google import genai
 import edge_tts
 from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
 
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
 
@@ -40,12 +40,11 @@ def generate_content():
     एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का कंटेंट बनाएं।
     विषय: {chosen_topic}
     
-    सिर्फ valid JSON format में जवाब दें, जिसमें यह 5 keys हों:
+    सिर्फ valid JSON format में जवाब दें, जिसमें यह 4 keys हों:
     1. "title": एक आकर्षक और छोटा हिंदी Facebook वीडियो टाइटल (5-8 शब्द)।
-    2. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script, जैसे 'राधे राधे' या 'हर हर महादेव') में 65-80 शब्दों का voiceover text। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए दिव्य भक्ति संसार पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
-    3. "caption": एक आकर्षक हिंदी Facebook description और 6 trending bhakti hashtags।
-    4. "tags": 8 searchable bhakti keywords ki list (jaise ["Bhakti", "Mahadev", "Krishna", "Suvichar", "DivyaBhaktiSansar"])।
-    5. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से divine Hindu devotional art (जैसे Lord Krishna, Shiva, Hanuman, glowing temple, sacred diya, divine golden light, cinematic 8k, vertical 9:16, no text) दिखाएं।
+    2. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script, जैसे 'राधे राधे' या 'हर हर महादेव') में 65-80 शब्दों का voiceover text। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+    3. "caption": एक आकर्षक हिंदी Facebook description और अंत में 8 trending bhakti hashtags (जैसे #Bhakti #Mahadev #Krishna #Suvichar #SanatanDharma #ViralReels #HindiQuotes #Spiritual)।
+    4. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से divine Hindu devotional art (जैसे Lord Krishna, Shiva, Hanuman, glowing temple, sacred diya, divine golden light, cinematic 8k, vertical 9:16, no text) दिखाएं।
     """
 
     for attempt in range(5):
@@ -240,48 +239,56 @@ def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_
 
 
 def resolve_page_credentials():
-    # Check if token is already a Page Access Token
-    me_res = requests.get(
-        "https://graph.facebook.com/v21.0/me",
-        params={"access_token": FB_ACCESS_TOKEN, "fields": "id,name,category"},
-        timeout=30,
-    ).json()
-    print("Token /me info:", me_res)
-
-    if "category" in me_res:
-        # Token belongs directly to the Page
-        return me_res["id"], FB_ACCESS_TOKEN
-
-    # If User Access Token was given, fetch managed Pages
     accounts_res = requests.get(
         "https://graph.facebook.com/v21.0/me/accounts",
-        params={"access_token": FB_ACCESS_TOKEN},
+        params={"access_token": FB_ACCESS_TOKEN, "limit": 100},
         timeout=30,
     ).json()
-    print("Managed Pages response:", accounts_res)
 
     pages = accounts_res.get("data", [])
+    if not pages:
+        # Token might already be a direct Page Access Token
+        me_res = requests.get(
+            "https://graph.facebook.com/v21.0/me",
+            params={"access_token": FB_ACCESS_TOKEN, "fields": "id,name"},
+            timeout=30,
+        ).json()
+        if "id" in me_res and "error" not in me_res:
+            print(f"Using direct Page token for: {me_res.get('name')} ({me_res.get('id')})")
+            return me_res["id"], FB_ACCESS_TOKEN
+        raise RuntimeError(f"Failed to fetch Facebook pages: {accounts_res}")
+
+    print("Available pages in token:", [(p.get("name"), p.get("id")) for p in pages])
+
+    # 1. Exact match for Divya Bhakti Sansar or configured FB_PAGE_ID
     for page in pages:
-        if "divya bhakti" in page.get("name", "").lower() or page.get("id") == FB_PAGE_ID:
+        name = page.get("name", "").lower()
+        if page.get("id") == FB_PAGE_ID or "divya bhakti" in name:
+            print(f"Selected target page: {page.get('name')} ({page.get('id')})")
             return page["id"], page["access_token"]
-    if pages:
-        return pages[0]["id"], pages[0]["access_token"]
+
+    # 2. Match devotional page ('महादेव का दरबार') if Divya Bhakti Sansar is not in token
+    for page in pages:
+        name = page.get("name", "")
+        if "महादेव" in name or "bhakti" in name.lower() or "darbar" in name.lower():
+            print(f"Selected devotional page: {page.get('name')} ({page.get('id')})")
+            return page["id"], page["access_token"]
 
     raise RuntimeError(
-        "Could not resolve Page Access Token. Please generate a Page Access Token for 'Divya Bhakti Sansar' in Graph API Explorer."
+        "Neither 'Divya Bhakti Sansar' nor any devotional page was found in this token. "
+        "Please select 'Divya Bhakti Sansar' when generating the token in Graph API Explorer."
     )
 
 
-def post_to_facebook(video_path, title, caption, tags):
+def post_to_facebook(video_path, title, caption):
     target_page_id, page_token = resolve_page_credentials()
-    print(f"Uploading to Page ID: {target_page_id}")
+    print(f"Uploading video to Page ID: {target_page_id}")
 
     url = f"https://graph-video.facebook.com/v21.0/{target_page_id}/videos"
     payload = {
         "access_token": page_token,
         "title": title,
         "description": caption,
-        "tags": json.dumps(tags, ensure_ascii=False),
     }
     with open(video_path, "rb") as video_file:
         files = {"source": ("bhakti_reel.mp4", video_file, "video/mp4")}
@@ -307,11 +314,10 @@ if __name__ == "__main__":
     print("4. Final video render ho rahi hai...")
     video_file = build_video(images)
 
-    print("5. Divya Bhakti Sansar par video upload ho raha hai...")
+    print("5. Facebook page par video upload ho raha hai...")
     post_to_facebook(
         video_file,
         data.get("title", "दिव्य भक्ति संदेश"),
         data["caption"],
-        data.get("tags", ["Bhakti", "DivyaBhaktiSansar"]),
     )
     print("Done! Video successfully posted.")
