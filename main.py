@@ -6,9 +6,10 @@ import time
 import math
 import asyncio
 import random
+import textwrap
 import subprocess
 import urllib.parse
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 if not hasattr(Image, "ANTIALIAS"):
     Image.ANTIALIAS = Image.Resampling.LANCZOS
@@ -17,7 +18,12 @@ import requests
 import numpy as np
 from google import genai
 import edge_tts
-from moviepy.editor import ImageClip, AudioFileClip, concatenate_videoclips
+from moviepy.editor import (
+    ImageClip,
+    AudioFileClip,
+    CompositeAudioClip,
+    concatenate_videoclips,
+)
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
@@ -26,61 +32,82 @@ FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
 FALLBACK_SCRIPTS = [
     {
         "title": "भगवद गीता का जीवन बदलने वाला उपदेश",
+        "deity_keyword": "Krishna",
         "script": "राधे राधे। श्रीमद्भगवद्गीता में भगवान श्रीकृष्ण कहते हैं कि मनुष्य का अधिकार केवल कर्म करने में है, उसके फल की चिंता करने में नहीं। जब आप बिना किसी भय और स्वार्थ के अपना कर्तव्य निभाते हैं, तो स्वयं ईश्वर आपके मार्ग की हर बाधा को दूर कर देते हैं। मन को शांत रखें और प्रभु पर अटूट विश्वास बनाए रखें। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
         "caption": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। राधे राधे!\n\n#ShriKrishna #BhagavadGita #RadheRadhe #Bhakti #Suvichar #SanatanDharma #Spiritual #DivyaBhaktiSansar",
         "image_prompts": [
-            "Lord Krishna playing divine flute under glowing kadamba tree at golden sunrise",
-            "Ancient sacred Bhagavad Gita scripture glowing with warm golden divine rays",
-            "Peaceful temple by Yamuna river with floating diyas at twilight",
-            "Radiant golden chakra and lotus blooming in divine light"
+            "Lord Krishna playing divine flute under glowing kadamba tree at golden sunrise, realistic Indian devotional painting",
+            "Sacred Bhagavad Gita open with glowing golden divine light rays and lotus flowers, cinematic 8k",
+            "Ancient Vrindavan temple on Yamuna river bank with glowing diyas at twilight, realistic photography",
+            "Radiant Lord Krishna peacock feather and golden lotus in divine aura, ultra detailed"
         ],
     },
     {
         "title": "महादेव की कृपा और जीवन की शांति",
+        "deity_keyword": "Shiva",
         "script": "हर हर महादेव। जीवन में जब भी कोई बड़ा संकट आए, तो घबराएं नहीं, बस सच्चे मन से महादेव का स्मरण करें। भोलेनाथ अपने भक्तों की हर पुकार सुनते हैं और विष को भी अमृत में बदल देते हैं। श्रद्धा और धैर्य ही शिव भक्ति की सबसे बड़ी शक्ति है। आज का दिन महादेव के आशीर्वाद से मंगलमय हो। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
         "caption": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। हर हर महादेव!\n\n#HarHarMahadev #Mahadev #ShivShakti #Bholenath #Bhakti #Suvichar #SanatanDharma #DivyaBhaktiSansar",
         "image_prompts": [
-            "Majestic Lord Shiva meditating in serene snow-capped Himalayas with crescent moon",
-            "Sacred Shivling adorned with bilva leaves and glowing oil lamps in ancient temple",
-            "Divine trishul and damru bathed in golden morning sunbeams",
-            "Mystical sacred river Ganga flowing peacefully under starry spiritual sky"
+            "Majestic Lord Shiva meditating in serene snow-capped Himalayas with crescent moon and Ganga, cinematic 8k",
+            "Sacred ancient Kedarnath temple in Himalayas bathed in golden morning sunbeams, realistic photo",
+            "Sacred Shivling adorned with bilva leaves, rudraksha and glowing brass diyas in temple, realistic",
+            "Evening Ganga Aarti at Varanasi ghats with glowing fire lamps and spiritual atmosphere, realistic"
         ],
     },
     {
         "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति",
+        "deity_keyword": "Hanuman",
         "script": "जय श्री राम। जय बजरंगबली। जहां प्रभु श्रीराम का नाम लिया जाता है, वहां हनुमान जी स्वयं अपने भक्तों की रक्षा के लिए उपस्थित रहते हैं। हनुमान चालीसा का नियमित पाठ मन से हर भय, नकारात्मकता और संकट को दूर कर असीम साहस प्रदान करता है। सच्ची भक्ति से असंभव कार्य भी संभव हो जाते हैं। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
         "caption": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। जय बजरंगबली!\n\n#JaiHanuman #Bajrangbali #JaiShriRam #HanumanChalisa #Bhakti #Suvichar #SanatanDharma #DivyaBhaktiSansar",
         "image_prompts": [
-            "Divine Lord Hanuman with glowing golden aura holding sacred gada at sunrise",
-            "Ancient Hanuman temple illuminated with hundreds of glowing brass diyas",
-            "Sacred saffron flag fluttering in golden sky above peaceful temple",
-            "Glowing lotus and spiritual golden light rays in serene temple courtyard"
+            "Divine Lord Hanuman in devotion with glowing golden aura and sacred gada at sunrise, realistic art",
+            "Ancient Hindu temple illuminated with hundreds of glowing oil diyas at dusk, realistic photography",
+            "Sacred saffron temple flag fluttering against golden sunrise clouds, cinematic 8k",
+            "Glowing golden diya and marigold flowers on ancient temple steps, warm spiritual light"
         ],
     },
 ]
 
 
+def get_hindi_font(size=44):
+    font_path = "NotoSansDevanagari-Bold.ttf"
+    if not os.path.exists(font_path):
+        try:
+            url = "https://github.com/googlefonts/noto-fonts/raw/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Bold.ttf"
+            r = requests.get(url, timeout=30)
+            if r.status_code == 200 and len(r.content) > 10000:
+                with open(font_path, "wb") as f:
+                    f.write(r.content)
+        except Exception as e:
+            print("Font download warning:", e)
+
+    if os.path.exists(font_path):
+        return ImageFont.truetype(font_path, size)
+    return ImageFont.load_default()
+
+
 def generate_content():
     client = genai.Client(api_key=GEMINI_API_KEY)
     topics = [
-        "भगवद गीता का एक प्रेरणादायक श्लोक और उसका सरल हिंदी अर्थ",
-        "महादेव शिव जी से जुड़ा एक अद्भुत रहस्य और भक्ति संदेश",
-        "हनुमान जी की भक्ति और संकट मोचन मंत्र का महत्व",
-        "सुबह का शुभ भक्ति सुविचार और जीवन में शांति पाने का उपाय",
-        "श्री कृष्ण की लीला और कर्म करने की सीख",
-        "माँ दुर्गा की शक्ति और भक्ति का महत्व"
+        ("भगवद गीता का एक प्रेरणादायक श्लोक और उसका सरल हिंदी अर्थ", "Krishna"),
+        ("महादेव शिव जी से जुड़ा एक अद्भुत रहस्य और भक्ति संदेश", "Shiva"),
+        ("हनुमान जी की भक्ति और संकट मोचन मंत्र का महत्व", "Hanuman"),
+        ("सुबह का शुभ भक्ति सुविचार और मंदिर दर्शन का महत्व", "Hindu temple"),
+        ("श्री कृष्ण की लीला और कर्म करने की सीख", "Krishna"),
+        ("माँ दुर्गा की शक्ति और भक्ति का महत्व", "Durga"),
     ]
-    chosen_topic = random.choice(topics)
+    chosen_topic, deity_kw = random.choice(topics)
 
     prompt = f"""
     एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का कंटेंट बनाएं।
     विषय: {chosen_topic}
     
-    सिर्फ valid JSON format में जवाब दें, जिसमें यह 4 keys हों:
+    सिर्फ valid JSON format में जवाब दें, जिसमें यह 5 keys हों:
     1. "title": एक आकर्षक और छोटा हिंदी Facebook वीडियो टाइटल (5-8 शब्द)।
-    2. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script, जैसे 'राधे राधे' या 'हर हर महादेव') में 65-80 शब्दों का voiceover text। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
-    3. "caption": एक आकर्षक हिंदी Facebook description और अंत में 8 trending bhakti hashtags (जैसे #Bhakti #Mahadev #Krishna #Suvichar #SanatanDharma #ViralReels #HindiQuotes #Spiritual)।
-    4. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से divine Hindu devotional art (जैसे Lord Krishna, Shiva, Hanuman, glowing temple, sacred diya, divine golden light, cinematic 8k, vertical 9:16, no text) दिखाएं।
+    2. "deity_keyword": "{deity_kw}"
+    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script, जैसे 'राधे राधे' या 'हर हर महादेव') में 65-80 शब्दों का emotional और natural voiceover text। छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+    4. "caption": एक आकर्षक हिंदी Facebook description और अंत में 8 trending bhakti hashtags (जैसे #Bhakti #Mahadev #Krishna #Suvichar #SanatanDharma #ViralReels #HindiQuotes #Spiritual)।
+    5. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से realistic Indian temple photography aur divine Hindu devotional painting (जैसे Lord Krishna, Shiva, Hanuman, ancient Indian temple, glowing diyas, Ganga Aarti, golden sunrise, vertical 9:16, no text) दिखाएं।
     """
 
     models_to_try = ["gemini-3.8-flash", "gemini-3.1-pro-preview"]
@@ -97,22 +124,40 @@ def generate_content():
                 raw_text = raw_text.split("```")[1]
                 if raw_text.startswith("json"):
                     raw_text = raw_text[4:]
-            return json.loads(raw_text.strip())
+            data = json.loads(raw_text.strip())
+            if "deity_keyword" not in data:
+                data["deity_keyword"] = deity_kw
+            return data
         except Exception as e:
             print(f"Gemini busy/error ({model_name}): {e}")
-            time.sleep(6)
+            time.sleep(5)
 
-    print("Gemini servers are busy right now. Using built-in verified Hindi bhakti script...")
+    print("Gemini servers are busy. Using built-in verified Hindi bhakti script...")
     return random.choice(FALLBACK_SCRIPTS)
 
 
+def build_natural_hindi_text(text):
+    # Add natural breathing pauses after punctuation for human-like delivery
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    cleaned = cleaned.replace("।", "। ... ")
+    cleaned = cleaned.replace(",", ", .. ")
+    return cleaned
+
+
 async def try_edge_tts(text, output_file, voice):
-    communicate = edge_tts.Communicate(text, voice, rate="-5%")
+    natural_text = build_natural_hindi_text(text)
+    # Slightly slower rate and warmer lower pitch sounds much more human & devotional
+    communicate = edge_tts.Communicate(
+        natural_text,
+        voice,
+        rate="-8%",
+        pitch="-2Hz",
+    )
     await communicate.save(output_file)
 
 
 def split_text_chunks(text, max_len=170):
-    sentences = re.split(r'(?<=[।.!?])\s+', text.strip())
+    sentences = re.split(r"(?<=[।.!?])\s+", text.strip())
     chunks = []
     current = ""
     for s in sentences:
@@ -129,119 +174,281 @@ def split_text_chunks(text, max_len=170):
     return chunks
 
 
+def create_ambient_flute_pad(duration_sec, output_file="ambient_bg.mp3"):
+    # Generate a soft, warm meditative harmonic drone (Sa-Pa-Sa 432Hz + 648Hz) via FFmpeg
+    dur = max(15, int(duration_sec) + 2)
+    filter_complex = (
+        f"sine=frequency=216:duration={dur}[s1];"
+        f"sine=frequency=324:duration={dur}[s2];"
+        f"sine=frequency=432:duration={dur}[s3];"
+        "[s1][s2][s3]amix=inputs=3:weights=0.4 0.35 0.25,"
+        "lowpass=f=750,aecho=0.8:0.88:60:0.4,volume=0.06"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", f"anullsrc=r=44100:cl=stereo:d={dur}",
+            "-filter_complex", filter_complex,
+            output_file,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return output_file
+
+
 def create_voiceover(text, output_file="voice.mp3"):
+    raw_voice = "raw_voice.mp3"
+    voice_ready = False
+
     for voice in ["hi-IN-SwaraNeural", "hi-IN-MadhurNeural"]:
         for attempt in range(2):
             try:
-                print(f"Trying Edge-TTS ({voice}, attempt {attempt + 1})...")
-                asyncio.run(try_edge_tts(text, output_file, voice))
-                if os.path.exists(output_file) and os.path.getsize(output_file) > 1000:
-                    print(f"Voiceover created successfully via {voice}.")
-                    return
+                print(f"Trying natural Edge-TTS ({voice}, attempt {attempt + 1})...")
+                asyncio.run(try_edge_tts(text, raw_voice, voice))
+                if os.path.exists(raw_voice) and os.path.getsize(raw_voice) > 1000:
+                    print(f"Natural voiceover created via {voice}.")
+                    voice_ready = True
+                    break
             except Exception as e:
                 print(f"Edge-TTS {voice} failed: {e}")
-                time.sleep(3)
+                time.sleep(2)
+        if voice_ready:
+            break
 
-    try:
+    if not voice_ready:
         print("Falling back to Google Hindi TTS...")
         chunks = split_text_chunks(text, max_len=170)
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
         }
-        with open(output_file, "wb") as out_f:
+        with open(raw_voice, "wb") as out_f:
             for idx, chunk in enumerate(chunks):
                 q = urllib.parse.quote(chunk)
                 tts_url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=hi&client=tw-ob"
                 r = requests.get(tts_url, headers=headers, timeout=30)
                 if r.status_code == 200 and len(r.content) > 500:
                     out_f.write(r.content)
-                else:
-                    raise RuntimeError(f"Google TTS chunk {idx} failed")
                 time.sleep(0.5)
-        if os.path.exists(output_file) and os.path.getsize(output_file) > 1000:
-            print("Voiceover created successfully via Google Hindi TTS.")
-            return
-    except Exception as e:
-        print(f"Google Hindi TTS failed: {e}")
 
+    # Mix human voice with gentle spiritual background pad for studio warmth
+    probe = AudioFileClip(raw_voice)
+    dur = probe.duration
+    probe.close()
+
+    bg_pad = create_ambient_flute_pad(dur)
     subprocess.run(
         [
-            "ffmpeg", "-y", "-f", "lavfi", "-i",
-            "sine=frequency=432:duration=25", "-af", "volume=0.15",
-            output_file
+            "ffmpeg", "-y",
+            "-i", raw_voice,
+            "-i", bg_pad,
+            "-filter_complex",
+            "[0:a]aresample=44100,equalizer=f=220:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=2.5[v];"
+            "[1:a]aresample=44100[bg];"
+            "[v][bg]amix=inputs=2:duration=first:dropout_transition=2[out]",
+            "-map", "[out]",
+            "-b:a", "192k",
+            output_file,
         ],
         check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    print("Studio voice + spiritual background audio mixed successfully.")
+
+
+def fit_to_vertical_9_16(img):
+    target_w, target_h = 720, 1280
+    img = img.convert("RGB")
+    w, h = img.size
+
+    # Blurred background fill + sharp centered subject so any photo looks cinematic 9:16
+    bg = img.resize((target_w, target_h), Image.Resampling.LANCZOS).filter(
+        ImageFilter.GaussianBlur(radius=22)
+    )
+    # Darken blurred background slightly
+    bg_arr = (np.array(bg, dtype=np.float32) * 0.55).astype(np.uint8)
+    canvas = Image.fromarray(bg_arr)
+
+    scale = max(target_w / w, target_h / h)
+    # If image is very wide, fit width nicely with slight vertical crop
+    if w / h > 1.1:
+        scale = min((target_w * 1.15) / w, target_h / h)
+
+    new_w, new_h = int(w * scale), int(h * scale)
+    fg = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    x = (target_w - new_w) // 2
+    y = (target_h - new_h) // 2
+    canvas.paste(fg, (x, y))
+    return canvas
+
+
+def fetch_wikimedia_devotional_images(deity_keyword, count=4):
+    queries = [
+        f"{deity_keyword} Hindu temple painting",
+        "Hindu temple diya aarti India",
+        "Varanasi Ganga Aarti temple",
+        "Lord Krishna Shiva Hindu art",
+    ]
+    headers = {
+        "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot; contact@example.com)"
+    }
+    urls = []
+    for q in queries:
+        try:
+            params = {
+                "action": "query",
+                "format": "json",
+                "generator": "search",
+                "gsrsearch": f"filetype:bitmap {q}",
+                "gsrnamespace": 6,
+                "gsrlimit": 8,
+                "prop": "imageinfo",
+                "iiprop": "url|size",
+            }
+            r = requests.get(
+                "https://commons.wikimedia.org/w/api.php",
+                params=params,
+                headers=headers,
+                timeout=20,
+            ).json()
+            pages = r.get("query", {}).get("pages", {}).values()
+            for p in pages:
+                info = p.get("imageinfo", [{}])[0]
+                u = info.get("url", "")
+                w = info.get("width", 0)
+                h = info.get("height", 0)
+                if (
+                    u.lower().endswith((".jpg", ".jpeg", ".png"))
+                    and w >= 600
+                    and h >= 500
+                    and u not in urls
+                ):
+                    urls.append(u)
+                    if len(urls) >= count * 2:
+                        break
+        except Exception as e:
+            print("Wikimedia search warning:", e)
+        if len(urls) >= count * 2:
+            break
+
+    random.shuffle(urls)
+    return urls
+
+
+def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्ति संसार"):
+    draw = ImageDraw.Draw(img, "RGBA")
+    w, h = img.size
+
+    # Top subtle golden badge with page name
+    top_font = get_hindi_font(28)
+    draw.rounded_rectangle(
+        [(w // 2 - 190, 55), (w // 2 + 190, 110)],
+        radius=25,
+        fill=(20, 12, 5, 185),
+        outline=(255, 200, 80, 230),
+        width=2,
+    )
+    bbox_top = draw.textbbox((0, 0), page_title, font=top_font)
+    tw = bbox_top[2] - bbox_top[0]
+    draw.text(
+        ((w - tw) // 2, 66),
+        page_title,
+        font=top_font,
+        fill=(255, 218, 115, 255),
     )
 
+    # Bottom devotional quote card
+    if sentence_text:
+        body_font = get_hindi_font(36)
+        wrapped = textwrap.fill(sentence_text.strip(), width=26)
+        lines = wrapped.split("\n")[:4]
+        line_h = 50
+        box_h = len(lines) * line_h + 50
+        y_top = h - box_h - 140
 
-def create_fallback_spiritual_image(filename, variant=0):
-    width, height = 720, 1280
-    palettes = [
-        ((35, 10, 5), (210, 105, 20), (255, 215, 110)),
-        ((15, 15, 45), (90, 60, 160), (255, 225, 150)),
-        ((45, 15, 15), (185, 55, 25), (255, 200, 90)),
-        ((20, 30, 15), (160, 110, 30), (255, 235, 160)),
-    ]
-    c1, c2, glow = palettes[variant % len(palettes)]
+        draw.rounded_rectangle(
+            [(40, y_top), (w - 40, y_top + box_h)],
+            radius=28,
+            fill=(15, 10, 5, 195),
+            outline=(255, 195, 75, 220),
+            width=2,
+        )
 
-    y = np.linspace(0, 1, height)[:, None]
-    x = np.linspace(0, 1, width)[None, :]
-    dist = np.sqrt((x - 0.5) ** 2 + ((y - 0.45) * 1.4) ** 2)
-    glow_mask = np.clip(1.0 - dist * 1.4, 0, 1) ** 2
+        curr_y = y_top + 25
+        for line in lines:
+            bbox = draw.textbbox((0, 0), line, font=body_font)
+            lw = bbox[2] - bbox[0]
+            draw.text(
+                ((w - lw) // 2, curr_y),
+                line,
+                font=body_font,
+                fill=(255, 250, 235, 255),
+            )
+            curr_y += line_h
 
-    img_arr = np.zeros((height, width, 3), dtype=np.float32)
-    for ch in range(3):
-        base = c1[ch] * (1 - y) + c2[ch] * y
-        img_arr[:, :, ch] = np.clip(base + glow[ch] * glow_mask * 0.75, 0, 255)
-
-    img = Image.fromarray(img_arr.astype(np.uint8))
-    draw = ImageDraw.Draw(img)
-    cx, cy = width // 2, int(height * 0.45)
-    for r in range(60, 340, 45):
-        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 220, 130), width=2)
-    for angle in range(0, 360, 15):
-        rad = math.radians(angle)
-        x2 = cx + int(320 * math.cos(rad))
-        y2 = cy + int(320 * math.sin(rad))
-        draw.line((cx, cy, x2, y2), fill=(255, 200, 100), width=1)
-
-    img.save(filename, "JPEG", quality=92)
+    return img
 
 
-def generate_images(prompts):
+def generate_images(prompts, script_text, deity_keyword="Krishna"):
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot)"
     }
+    wiki_urls = fetch_wikimedia_devotional_images(deity_keyword, count=4)
+    sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
     image_files = []
 
     for i, p in enumerate(prompts[:4]):
         filename = f"scene_{i}.jpg"
         full_prompt = (
-            f"{p}, vertical portrait 9:16, highly detailed divine Hindu devotional art, "
+            f"{p}, vertical portrait 9:16, realistic divine Hindu devotional art, "
             "warm golden spiritual lighting, cinematic 8k, no text, no watermark"
         )
-        saved = False
+        base_img = None
 
+        # 1. Try Pollinations AI (flux model)
         encoded_prompt = urllib.parse.quote(full_prompt)
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 seed = random.randint(1, 999999)
-                url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=720&height=1280&seed={seed}&nologo=true"
-                r = requests.get(url, headers=headers, timeout=45)
-                if r.status_code == 200 and len(r.content) > 5000:
-                    img = Image.open(io.BytesIO(r.content)).convert("RGB").resize((720, 1280))
-                    img.save(filename, "JPEG", quality=92)
-                    saved = True
-                    print(f"Image {i+1} downloaded via Pollinations.")
+                url = (
+                    f"https://image.pollinations.ai/prompt/{encoded_prompt}"
+                    f"?width=720&height=1280&model=flux&seed={seed}&nologo=true"
+                )
+                r = requests.get(url, headers=headers, timeout=30)
+                if r.status_code == 200 and len(r.content) > 8000:
+                    raw = Image.open(io.BytesIO(r.content))
+                    base_img = fit_to_vertical_9_16(raw)
+                    print(f"Image {i+1} generated via Pollinations AI.")
                     break
             except Exception as e:
-                print(f"Pollinations retry {attempt+1} failed for Image {i+1}: {e}")
-                time.sleep(3)
+                print(f"Pollinations attempt {attempt+1} skipped for Image {i+1}: {e}")
+                time.sleep(2)
 
-        if not saved:
-            print(f"Using built-in spiritual canvas for Image {i+1}.")
-            create_fallback_spiritual_image(filename, variant=i)
+        # 2. Fallback to Real Wikimedia Devotional Photos/Paintings
+        if base_img is None and wiki_urls:
+            while wiki_urls:
+                w_url = wiki_urls.pop(0)
+                try:
+                    r = requests.get(w_url, headers=headers, timeout=25)
+                    if r.status_code == 200 and len(r.content) > 10000:
+                        raw = Image.open(io.BytesIO(r.content))
+                        base_img = fit_to_vertical_9_16(raw)
+                        print(f"Image {i+1} loaded from real Wikimedia devotional gallery.")
+                        break
+                except Exception as e:
+                    print(f"Wikimedia download retry: {e}")
 
+        # 3. Last-resort dark temple gold gradient
+        if base_img is None:
+            print(f"Using emergency gradient for Image {i+1}.")
+            base_img = Image.new("RGB", (720, 1280), (45, 18, 8))
+
+        # Add clean Hindi devotional caption overlay on each scene
+        scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
+        final_img = add_hindi_overlay(base_img, scene_quote)
+        final_img.save(filename, "JPEG", quality=93)
         image_files.append(filename)
 
     return image_files
@@ -249,20 +456,23 @@ def generate_images(prompts):
 
 def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_reel.mp4"):
     audio = AudioFileClip(audio_file)
-    total_duration = audio.duration + 1.0
+    total_duration = audio.duration + 0.8
     clip_duration = total_duration / len(image_files)
 
     clips = []
-    for img_path in image_files:
+    for idx, img_path in enumerate(image_files):
         img = Image.open(img_path).convert("RGB").resize((720, 1280))
         img_array = np.array(img)
 
         clip = ImageClip(img_array).set_duration(clip_duration)
-        clip = clip.resize(lambda t: 1.0 + 0.04 * (t / clip_duration))
+        # Smooth Ken Burns zoom effect
+        clip = clip.resize(lambda t: 1.0 + 0.05 * (t / clip_duration))
         clip = clip.set_position(("center", "center"))
+        if idx > 0:
+            clip = clip.crossfadein(0.5)
         clips.append(clip)
 
-    final_clip = concatenate_videoclips(clips, method="compose")
+    final_clip = concatenate_videoclips(clips, method="compose", padding=-0.5)
     final_clip = final_clip.set_audio(audio)
     final_clip.write_videofile(
         output_video,
@@ -278,6 +488,16 @@ def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_
 
 
 def resolve_page_credentials():
+    me_res = requests.get(
+        "https://graph.facebook.com/v21.0/me",
+        params={"access_token": FB_ACCESS_TOKEN, "fields": "id,name"},
+        timeout=30,
+    ).json()
+
+    if me_res.get("id") == FB_PAGE_ID or "दिव्य भक्ति" in me_res.get("name", ""):
+        print(f"Verified direct Page token for: {me_res.get('name')} ({me_res.get('id')})")
+        return me_res["id"], FB_ACCESS_TOKEN
+
     accounts_res = requests.get(
         "https://graph.facebook.com/v21.0/me/accounts",
         params={"access_token": FB_ACCESS_TOKEN, "limit": 100},
@@ -285,34 +505,12 @@ def resolve_page_credentials():
     ).json()
 
     pages = accounts_res.get("data", [])
-    if not pages:
-        me_res = requests.get(
-            "https://graph.facebook.com/v21.0/me",
-            params={"access_token": FB_ACCESS_TOKEN, "fields": "id,name"},
-            timeout=30,
-        ).json()
-        if "id" in me_res and "error" not in me_res:
-            print(f"Using direct Page token for: {me_res.get('name')} ({me_res.get('id')})")
-            return me_res["id"], FB_ACCESS_TOKEN
-        raise RuntimeError(f"Failed to fetch Facebook pages: {accounts_res}")
-
-    print("Available pages in token:", [(p.get("name"), p.get("id")) for p in pages])
-
     for page in pages:
-        name = page.get("name", "").lower()
-        if page.get("id") == FB_PAGE_ID or "divya bhakti" in name:
-            print(f"Selected target page: {page.get('name')} ({page.get('id')})")
+        if page.get("id") == FB_PAGE_ID or "दिव्य भक्ति" in page.get("name", ""):
+            print(f"Selected Page: {page.get('name')} ({page.get('id')})")
             return page["id"], page["access_token"]
 
-    for page in pages:
-        name = page.get("name", "")
-        if "महादेव" in name or "bhakti" in name.lower() or "darbar" in name.lower():
-            print(f"Selected devotional page: {page.get('name')} ({page.get('id')})")
-            return page["id"], page["access_token"]
-
-    raise RuntimeError(
-        "Neither 'Divya Bhakti Sansar' nor any devotional page was found in this token."
-    )
+    raise RuntimeError(f"Could not verify Page {FB_PAGE_ID} from token: {me_res}")
 
 
 def post_to_facebook(video_path, title, caption):
@@ -340,16 +538,20 @@ if __name__ == "__main__":
     print("Title:", data.get("title", ""))
     print("Script:", data["script"])
 
-    print("2. Hindi voiceover ban raha hai...")
+    print("2. Natural human-like Hindi voiceover + background music ban raha hai...")
     create_voiceover(data["script"])
 
-    print("3. AI devotional images taiyar ho rahi hain...")
-    images = generate_images(data["image_prompts"])
+    print("3. Real HD devotional images + Hindi captions taiyar ho rahe hain...")
+    images = generate_images(
+        data["image_prompts"],
+        data["script"],
+        data.get("deity_keyword", "Krishna"),
+    )
 
     print("4. Final video render ho rahi hai...")
     video_file = build_video(images)
 
-    print("5. Facebook page par video upload ho raha hai...")
+    print("5. Divya Bhakti Sansar par video upload ho raha hai...")
     post_to_facebook(
         video_file,
         data.get("title", "दिव्य भक्ति संदेश"),
