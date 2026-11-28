@@ -2,7 +2,8 @@ name: Daily Bhakti Video Bot
 
 on:
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '30 0 * * *'   # Roz subah 6:00 AM IST
+    - cron: '0 13 * * *'   # Roz shaam 6:30 PM IST
   workflow_dispatch:
 
 jobs:
@@ -15,7 +16,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - name: Install Dependencies
         run: |
