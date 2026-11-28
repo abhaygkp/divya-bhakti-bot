@@ -1,5 +1,6 @@
 google-genai
 edge-tts
-moviepy==1.0.3
 requests
-Pillow
+pillow
+numpy
+moviepy==1.0.3
