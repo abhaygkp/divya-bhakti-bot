@@ -15,7 +15,6 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 FB_PAGE_ID = os.environ["FB_PAGE_ID"]
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"]
 
-# 1. Gemini se Hindi Bhakti Script, Caption aur 4 Image Prompts banwana
 def generate_content():
     client = genai.Client(api_key=GEMINI_API_KEY)
     topics = [
@@ -49,12 +48,10 @@ def generate_content():
             raw_text = raw_text[4:]
     return json.loads(raw_text.strip())
 
-# 2. Edge-TTS se Hindi Voiceover Banana
 async def create_voiceover(text, output_file="voice.mp3"):
     communicate = edge_tts.Communicate(text, "hi-IN-MadhurNeural", rate="-5%")
     await communicate.save(output_file)
 
-# 3. Pollinations.ai se Free AI Devotional Images Download Karna
 def download_ai_images(prompts):
     image_files = []
     for i, p in enumerate(prompts[:4]):
@@ -77,7 +74,6 @@ def download_ai_images(prompts):
                 time.sleep(3)
     return image_files
 
-# 4. Images par Smooth Zoom Effect lagakar Video Banana
 def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_reel.mp4"):
     audio = AudioFileClip(audio_file)
     total_duration = audio.duration + 1.0
@@ -98,7 +94,6 @@ def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_
     final_clip.write_videofile(output_video, fps=24, codec="libx264", audio_codec="aac")
     return output_video
 
-# 5. Seedha Facebook Page par Video Post Karna
 def post_to_facebook(video_path, caption):
     url = f"https://graph-video.facebook.com/v21.0/{FB_PAGE_ID}/videos"
     payload = {
@@ -118,4 +113,12 @@ if __name__ == "__main__":
     print("2. Hindi voiceover ban raha hai...")
     asyncio.run(create_voiceover(data["script"]))
     
-    print("
+    print("3. AI devotional images download ho rahi hain...")
+    images = download_ai_images(data["image_prompts"])
+    
+    print("4. Final video render ho rahi hai...")
+    video_file = build_video(images)
+    
+    print("5. Divya Bhakti Sansar par video upload ho raha hai...")
+    post_to_facebook(video_file, data["caption"])
+    print("Done!")
