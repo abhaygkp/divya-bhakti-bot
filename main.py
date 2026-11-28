@@ -23,6 +23,42 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
 
+FALLBACK_SCRIPTS = [
+    {
+        "title": "भगवद गीता का जीवन बदलने वाला उपदेश",
+        "script": "राधे राधे। श्रीमद्भगवद्गीता में भगवान श्रीकृष्ण कहते हैं कि मनुष्य का अधिकार केवल कर्म करने में है, उसके फल की चिंता करने में नहीं। जब आप बिना किसी भय और स्वार्थ के अपना कर्तव्य निभाते हैं, तो स्वयं ईश्वर आपके मार्ग की हर बाधा को दूर कर देते हैं। मन को शांत रखें और प्रभु पर अटूट विश्वास बनाए रखें। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
+        "caption": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। राधे राधे!\n\n#ShriKrishna #BhagavadGita #RadheRadhe #Bhakti #Suvichar #SanatanDharma #Spiritual #DivyaBhaktiSansar",
+        "image_prompts": [
+            "Lord Krishna playing divine flute under glowing kadamba tree at golden sunrise",
+            "Ancient sacred Bhagavad Gita scripture glowing with warm golden divine rays",
+            "Peaceful temple by Yamuna river with floating diyas at twilight",
+            "Radiant golden chakra and lotus blooming in divine light"
+        ],
+    },
+    {
+        "title": "महादेव की कृपा और जीवन की शांति",
+        "script": "हर हर महादेव। जीवन में जब भी कोई बड़ा संकट आए, तो घबराएं नहीं, बस सच्चे मन से महादेव का स्मरण करें। भोलेनाथ अपने भक्तों की हर पुकार सुनते हैं और विष को भी अमृत में बदल देते हैं। श्रद्धा और धैर्य ही शिव भक्ति की सबसे बड़ी शक्ति है। आज का दिन महादेव के आशीर्वाद से मंगलमय हो। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
+        "caption": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। हर हर महादेव!\n\n#HarHarMahadev #Mahadev #ShivShakti #Bholenath #Bhakti #Suvichar #SanatanDharma #DivyaBhaktiSansar",
+        "image_prompts": [
+            "Majestic Lord Shiva meditating in serene snow-capped Himalayas with crescent moon",
+            "Sacred Shivling adorned with bilva leaves and glowing oil lamps in ancient temple",
+            "Divine trishul and damru bathed in golden morning sunbeams",
+            "Mystical sacred river Ganga flowing peacefully under starry spiritual sky"
+        ],
+    },
+    {
+        "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति",
+        "script": "जय श्री राम। जय बजरंगबली। जहां प्रभु श्रीराम का नाम लिया जाता है, वहां हनुमान जी स्वयं अपने भक्तों की रक्षा के लिए उपस्थित रहते हैं। हनुमान चालीसा का नियमित पाठ मन से हर भय, नकारात्मकता और संकट को दूर कर असीम साहस प्रदान करता है। सच्ची भक्ति से असंभव कार्य भी संभव हो जाते हैं। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
+        "caption": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। जय बजरंगबली!\n\n#JaiHanuman #Bajrangbali #JaiShriRam #HanumanChalisa #Bhakti #Suvichar #SanatanDharma #DivyaBhaktiSansar",
+        "image_prompts": [
+            "Divine Lord Hanuman with glowing golden aura holding sacred gada at sunrise",
+            "Ancient Hanuman temple illuminated with hundreds of glowing brass diyas",
+            "Sacred saffron flag fluttering in golden sky above peaceful temple",
+            "Glowing lotus and spiritual golden light rays in serene temple courtyard"
+        ],
+    },
+]
+
 
 def generate_content():
     client = genai.Client(api_key=GEMINI_API_KEY)
@@ -47,11 +83,13 @@ def generate_content():
     4. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से divine Hindu devotional art (जैसे Lord Krishna, Shiva, Hanuman, glowing temple, sacred diya, divine golden light, cinematic 8k, vertical 9:16, no text) दिखाएं।
     """
 
-    for attempt in range(5):
+    models_to_try = ["gemini-3.8-flash", "gemini-3.1-pro-preview"]
+    for attempt in range(4):
+        model_name = models_to_try[attempt % len(models_to_try)]
         try:
-            print(f"Generating script with gemini-3.8-flash (attempt {attempt + 1})...")
+            print(f"Generating script with {model_name} (attempt {attempt + 1})...")
             response = client.models.generate_content(
-                model="gemini-3.8-flash",
+                model=model_name,
                 contents=prompt,
             )
             raw_text = response.text.strip()
@@ -61,10 +99,11 @@ def generate_content():
                     raw_text = raw_text[4:]
             return json.loads(raw_text.strip())
         except Exception as e:
-            print(f"Gemini busy/error: {e}")
-            time.sleep(8)
+            print(f"Gemini busy/error ({model_name}): {e}")
+            time.sleep(6)
 
-    raise RuntimeError("All Gemini attempts failed.")
+    print("Gemini servers are busy right now. Using built-in verified Hindi bhakti script...")
+    return random.choice(FALLBACK_SCRIPTS)
 
 
 async def try_edge_tts(text, output_file, voice):
@@ -247,7 +286,6 @@ def resolve_page_credentials():
 
     pages = accounts_res.get("data", [])
     if not pages:
-        # Token might already be a direct Page Access Token
         me_res = requests.get(
             "https://graph.facebook.com/v21.0/me",
             params={"access_token": FB_ACCESS_TOKEN, "fields": "id,name"},
@@ -260,14 +298,12 @@ def resolve_page_credentials():
 
     print("Available pages in token:", [(p.get("name"), p.get("id")) for p in pages])
 
-    # 1. Exact match for Divya Bhakti Sansar or configured FB_PAGE_ID
     for page in pages:
         name = page.get("name", "").lower()
         if page.get("id") == FB_PAGE_ID or "divya bhakti" in name:
             print(f"Selected target page: {page.get('name')} ({page.get('id')})")
             return page["id"], page["access_token"]
 
-    # 2. Match devotional page ('महादेव का दरबार') if Divya Bhakti Sansar is not in token
     for page in pages:
         name = page.get("name", "")
         if "महादेव" in name or "bhakti" in name.lower() or "darbar" in name.lower():
@@ -275,8 +311,7 @@ def resolve_page_credentials():
             return page["id"], page["access_token"]
 
     raise RuntimeError(
-        "Neither 'Divya Bhakti Sansar' nor any devotional page was found in this token. "
-        "Please select 'Divya Bhakti Sansar' when generating the token in Graph API Explorer."
+        "Neither 'Divya Bhakti Sansar' nor any devotional page was found in this token."
     )
 
 
