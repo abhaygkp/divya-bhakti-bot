@@ -3,7 +3,6 @@ import io
 import re
 import json
 import time
-import math
 import asyncio
 import random
 import textwrap
@@ -21,7 +20,6 @@ import edge_tts
 from moviepy.editor import (
     ImageClip,
     AudioFileClip,
-    CompositeAudioClip,
     concatenate_videoclips,
 )
 
@@ -31,10 +29,12 @@ FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
 
 FALLBACK_SCRIPTS = [
     {
-        "title": "भगवद गीता का जीवन बदलने वाला उपदेश",
+        "title": "भगवद गीता का जीवन बदलने वाला उपदेश 🙏 | Shri Krishna Motivational Suvichar",
         "deity_keyword": "Krishna",
         "script": "राधे राधे। श्रीमद्भगवद्गीता में भगवान श्रीकृष्ण कहते हैं कि मनुष्य का अधिकार केवल कर्म करने में है, उसके फल की चिंता करने में नहीं। जब आप बिना किसी भय और स्वार्थ के अपना कर्तव्य निभाते हैं, तो स्वयं ईश्वर आपके मार्ग की हर बाधा को दूर कर देते हैं। मन को शांत रखें और प्रभु पर अटूट विश्वास बनाए रखें। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
-        "caption": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। राधे राधे!\n\n#ShriKrishna #BhagavadGita #RadheRadhe #Bhakti #Suvichar #SanatanDharma #Spiritual #DivyaBhaktiSansar",
+        "description": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। जीवन की हर उलझन को दूर करने वाला श्रीमद्भगवद्गीता का दिव्य संदेश। कमेंट में 'राधे राधे' जरूर लिखें! 🙏✨",
+        "seo_tags": "Shri Krishna Suvichar, Bhagavad Gita Quotes in Hindi, Radhe Radhe Status, Morning Bhakti Video, Krishna Vani, Sanatan Dharma, Hindi Motivational Video, Divya Bhakti Sansar",
+        "hashtags": "#ShriKrishna #BhagavadGita #RadheRadhe #KrishnaVani #BhaktiReels #Suvichar #SanatanDharma #SpiritualIndia #MorningMotivation #DivyaBhaktiSansar",
         "image_prompts": [
             "Lord Krishna playing divine flute under glowing kadamba tree at golden sunrise, realistic Indian devotional painting",
             "Sacred Bhagavad Gita open with glowing golden divine light rays and lotus flowers, cinematic 8k",
@@ -43,10 +43,12 @@ FALLBACK_SCRIPTS = [
         ],
     },
     {
-        "title": "महादेव की कृपा और जीवन की शांति",
+        "title": "महादेव की कृपा से हर संकट दूर होगा 🔱 | Har Har Mahadev Bhakti Status",
         "deity_keyword": "Shiva",
         "script": "हर हर महादेव। जीवन में जब भी कोई बड़ा संकट आए, तो घबराएं नहीं, बस सच्चे मन से महादेव का स्मरण करें। भोलेनाथ अपने भक्तों की हर पुकार सुनते हैं और विष को भी अमृत में बदल देते हैं। श्रद्धा और धैर्य ही शिव भक्ति की सबसे बड़ी शक्ति है। आज का दिन महादेव के आशीर्वाद से मंगलमय हो। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
-        "caption": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। हर हर महादेव!\n\n#HarHarMahadev #Mahadev #ShivShakti #Bholenath #Bhakti #Suvichar #SanatanDharma #DivyaBhaktiSansar",
+        "description": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। भोलेनाथ की कृपा पाने के लिए यह दिव्य संदेश जरूर सुनें। कमेंट में 'हर हर महादेव' लिखें! 🔱🕉️",
+        "seo_tags": "Har Har Mahadev Status, Lord Shiva Bhakti Video, Bholenath Suvichar, Kedarnath Darshan, Shiv Shakti Quotes, Morning Bhakti Sandesh, Sanatan Dharma, Divya Bhakti Sansar",
+        "hashtags": "#HarHarMahadev #Mahadev #Bholenath #ShivShakti #OmNamahShivaya #BhaktiReels #Suvichar #SanatanDharma #ViralBhakti #DivyaBhaktiSansar",
         "image_prompts": [
             "Majestic Lord Shiva meditating in serene snow-capped Himalayas with crescent moon and Ganga, cinematic 8k",
             "Sacred ancient Kedarnath temple in Himalayas bathed in golden morning sunbeams, realistic photo",
@@ -55,10 +57,12 @@ FALLBACK_SCRIPTS = [
         ],
     },
     {
-        "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति",
+        "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति 🚩 | Jai Bajrangbali Bhakti Video",
         "deity_keyword": "Hanuman",
         "script": "जय श्री राम। जय बजरंगबली। जहां प्रभु श्रीराम का नाम लिया जाता है, वहां हनुमान जी स्वयं अपने भक्तों की रक्षा के लिए उपस्थित रहते हैं। हनुमान चालीसा का नियमित पाठ मन से हर भय, नकारात्मकता और संकट को दूर कर असीम साहस प्रदान करता है। सच्ची भक्ति से असंभव कार्य भी संभव हो जाते हैं। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
-        "caption": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। जय बजरंगबली!\n\n#JaiHanuman #Bajrangbali #JaiShriRam #HanumanChalisa #Bhakti #Suvichar #SanatanDharma #DivyaBhaktiSansar",
+        "description": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। बजरंगबली की कृपा और सकारात्मक ऊर्जा के लिए इस वीडियो को शेयर करें। कमेंट में 'जय श्री राम' लिखें! 🚩🙏",
+        "seo_tags": "Jai Hanuman Status, Bajrangbali Bhakti Video, Hanuman Chalisa Benefits, Jai Shri Ram Quotes, Sankat Mochan Hanuman, Morning Devotional Video, Divya Bhakti Sansar",
+        "hashtags": "#JaiHanuman #Bajrangbali #JaiShriRam #SankatMochan #HanumanChalisa #BhaktiReels #Suvichar #SanatanDharma #SpiritualVibes #DivyaBhaktiSansar",
         "image_prompts": [
             "Divine Lord Hanuman in devotion with glowing golden aura and sacred gada at sunrise, realistic art",
             "Ancient Hindu temple illuminated with hundreds of glowing oil diyas at dusk, realistic photography",
@@ -67,6 +71,20 @@ FALLBACK_SCRIPTS = [
         ],
     },
 ]
+
+
+def format_full_seo_caption(data):
+    if "caption" in data and "description" not in data:
+        return data["caption"]
+    desc = data.get("description", "").strip()
+    tags = data.get("seo_tags", "").strip()
+    hashtags = data.get("hashtags", "").strip()
+    parts = [desc]
+    if hashtags:
+        parts.append(hashtags)
+    if tags:
+        parts.append(f"Search Keywords: {tags}")
+    return "\n\n".join(parts)
 
 
 def get_hindi_font(size=44):
@@ -99,22 +117,24 @@ def generate_content():
     chosen_topic, deity_kw = random.choice(topics)
 
     prompt = f"""
-    एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का कंटेंट बनाएं।
+    एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का high-SEO कंटेंट बनाएं।
     विषय: {chosen_topic}
     
-    सिर्फ valid JSON format में जवाब दें, जिसमें यह 5 keys हों:
-    1. "title": एक आकर्षक और छोटा हिंदी Facebook वीडियो टाइटल (5-8 शब्द)।
+    सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
+    1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द, जैसे 'भगवद गीता का दिव्य उपदेश 🙏 | Shri Krishna Suvichar')।
     2. "deity_keyword": "{deity_kw}"
-    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script, जैसे 'राधे राधे' या 'हर हर महादेव') में 65-80 शब्दों का emotional और natural voiceover text। छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
-    4. "caption": एक आकर्षक हिंदी Facebook description और अंत में 8 trending bhakti hashtags (जैसे #Bhakti #Mahadev #Krishna #Suvichar #SanatanDharma #ViralReels #HindiQuotes #Spiritual)।
-    5. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से realistic Indian temple photography aur divine Hindu devotional painting (जैसे Lord Krishna, Shiva, Hanuman, ancient Indian temple, glowing diyas, Ganga Aarti, golden sunrise, vertical 9:16, no text) दिखाएं।
+    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+    4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
+    5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में (जैसे "Shri Krishna Suvichar, Morning Bhakti Video, Hindi Spiritual Quotes, Sanatan Dharma, Divya Bhakti Sansar")।
+    6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में (जैसे "#Bhakti #Mahadev #ShriKrishna #Suvichar #SanatanDharma #BhaktiReels #SpiritualIndia #MorningMotivation #ViralReels #DivyaBhaktiSansar")।
+    7. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
     """
 
     models_to_try = ["gemini-3.8-flash", "gemini-3.1-pro-preview"]
     for attempt in range(4):
         model_name = models_to_try[attempt % len(models_to_try)]
         try:
-            print(f"Generating script with {model_name} (attempt {attempt + 1})...")
+            print(f"Generating SEO content with {model_name} (attempt {attempt + 1})...")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -127,17 +147,19 @@ def generate_content():
             data = json.loads(raw_text.strip())
             if "deity_keyword" not in data:
                 data["deity_keyword"] = deity_kw
+            data["caption"] = format_full_seo_caption(data)
             return data
         except Exception as e:
             print(f"Gemini busy/error ({model_name}): {e}")
             time.sleep(5)
 
-    print("Gemini servers are busy. Using built-in verified Hindi bhakti script...")
-    return random.choice(FALLBACK_SCRIPTS)
+    print("Gemini servers are busy. Using built-in SEO Hindi bhakti script...")
+    fallback = random.choice(FALLBACK_SCRIPTS).copy()
+    fallback["caption"] = format_full_seo_caption(fallback)
+    return fallback
 
 
 def build_natural_hindi_text(text):
-    # Add natural breathing pauses after punctuation for human-like delivery
     cleaned = re.sub(r"\s+", " ", text).strip()
     cleaned = cleaned.replace("।", "। ... ")
     cleaned = cleaned.replace(",", ", .. ")
@@ -146,7 +168,6 @@ def build_natural_hindi_text(text):
 
 async def try_edge_tts(text, output_file, voice):
     natural_text = build_natural_hindi_text(text)
-    # Slightly slower rate and warmer lower pitch sounds much more human & devotional
     communicate = edge_tts.Communicate(
         natural_text,
         voice,
@@ -175,7 +196,6 @@ def split_text_chunks(text, max_len=170):
 
 
 def create_ambient_flute_pad(duration_sec, output_file="ambient_bg.mp3"):
-    # Generate a soft, warm meditative harmonic drone (Sa-Pa-Sa 432Hz + 648Hz) via FFmpeg
     dur = max(15, int(duration_sec) + 2)
     filter_complex = (
         f"sine=frequency=216:duration={dur}[s1];"
@@ -224,7 +244,7 @@ def create_voiceover(text, output_file="voice.mp3"):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
         }
         with open(raw_voice, "wb") as out_f:
-            for idx, chunk in enumerate(chunks):
+            for chunk in chunks:
                 q = urllib.parse.quote(chunk)
                 tts_url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=hi&client=tw-ob"
                 r = requests.get(tts_url, headers=headers, timeout=30)
@@ -232,7 +252,6 @@ def create_voiceover(text, output_file="voice.mp3"):
                     out_f.write(r.content)
                 time.sleep(0.5)
 
-    # Mix human voice with gentle spiritual background pad for studio warmth
     probe = AudioFileClip(raw_voice)
     dur = probe.duration
     probe.close()
@@ -263,16 +282,13 @@ def fit_to_vertical_9_16(img):
     img = img.convert("RGB")
     w, h = img.size
 
-    # Blurred background fill + sharp centered subject so any photo looks cinematic 9:16
     bg = img.resize((target_w, target_h), Image.Resampling.LANCZOS).filter(
         ImageFilter.GaussianBlur(radius=22)
     )
-    # Darken blurred background slightly
     bg_arr = (np.array(bg, dtype=np.float32) * 0.55).astype(np.uint8)
     canvas = Image.fromarray(bg_arr)
 
     scale = max(target_w / w, target_h / h)
-    # If image is very wide, fit width nicely with slight vertical crop
     if w / h > 1.1:
         scale = min((target_w * 1.15) / w, target_h / h)
 
@@ -341,7 +357,6 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
     draw = ImageDraw.Draw(img, "RGBA")
     w, h = img.size
 
-    # Top subtle golden badge with page name
     top_font = get_hindi_font(28)
     draw.rounded_rectangle(
         [(w // 2 - 190, 55), (w // 2 + 190, 110)],
@@ -359,7 +374,6 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
         fill=(255, 218, 115, 255),
     )
 
-    # Bottom devotional quote card
     if sentence_text:
         body_font = get_hindi_font(36)
         wrapped = textwrap.fill(sentence_text.strip(), width=26)
@@ -407,7 +421,6 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
         )
         base_img = None
 
-        # 1. Try Pollinations AI (flux model)
         encoded_prompt = urllib.parse.quote(full_prompt)
         for attempt in range(2):
             try:
@@ -426,7 +439,6 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
                 print(f"Pollinations attempt {attempt+1} skipped for Image {i+1}: {e}")
                 time.sleep(2)
 
-        # 2. Fallback to Real Wikimedia Devotional Photos/Paintings
         if base_img is None and wiki_urls:
             while wiki_urls:
                 w_url = wiki_urls.pop(0)
@@ -440,12 +452,10 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
                 except Exception as e:
                     print(f"Wikimedia download retry: {e}")
 
-        # 3. Last-resort dark temple gold gradient
         if base_img is None:
             print(f"Using emergency gradient for Image {i+1}.")
             base_img = Image.new("RGB", (720, 1280), (45, 18, 8))
 
-        # Add clean Hindi devotional caption overlay on each scene
         scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
         final_img = add_hindi_overlay(base_img, scene_quote)
         final_img.save(filename, "JPEG", quality=93)
@@ -465,7 +475,6 @@ def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_
         img_array = np.array(img)
 
         clip = ImageClip(img_array).set_duration(clip_duration)
-        # Smooth Ken Burns zoom effect
         clip = clip.resize(lambda t: 1.0 + 0.05 * (t / clip_duration))
         clip = clip.set_position(("center", "center"))
         if idx > 0:
@@ -533,10 +542,11 @@ def post_to_facebook(video_path, title, caption):
 
 
 if __name__ == "__main__":
-    print("1. Bhakti script aur prompts ban rahe hain...")
+    print("1. SEO Bhakti script, title, hashtags aur keywords ban rahe hain...")
     data = generate_content()
     print("Title:", data.get("title", ""))
     print("Script:", data["script"])
+    print("SEO Caption:\n", data["caption"])
 
     print("2. Natural human-like Hindi voiceover + background music ban raha hai...")
     create_voiceover(data["script"])
@@ -551,10 +561,10 @@ if __name__ == "__main__":
     print("4. Final video render ho rahi hai...")
     video_file = build_video(images)
 
-    print("5. Divya Bhakti Sansar par video upload ho raha hai...")
+    print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...")
     post_to_facebook(
         video_file,
         data.get("title", "दिव्य भक्ति संदेश"),
         data["caption"],
     )
-    print("Done! Video successfully posted.")
+    print("Done! Video successfully posted with full SEO.")
