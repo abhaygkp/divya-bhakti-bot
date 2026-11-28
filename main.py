@@ -1,10 +1,12 @@
 import os
 import io
+import re
 import json
 import time
 import math
 import asyncio
 import random
+import subprocess
 import urllib.parse
 import requests
 from PIL import Image, ImageDraw
@@ -22,23 +24,23 @@ FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"]
 def generate_content():
     client = genai.Client(api_key=GEMINI_API_KEY)
     topics = [
-        "Bhagavad Gita ka ek prernadayak shlok aur uska saral Hindi arth",
-        "Mahadev Shiv ji se juda ek adbhut rahasya aur bhakti sandesh",
-        "Hanuman ji ki bhakti aur sankat mochan mantra ka mahatva",
-        "Subah ka shubh bhakti suvichar aur jeevan mein shanti pane ka upay",
-        "Shri Krishna ki leela aur karm karne ki seekh",
-        "Maa Durga ki shakti aur bhakti ka mahatva"
+        "भगवद गीता का एक प्रेरणादायक श्लोक और उसका सरल हिंदी अर्थ",
+        "महादेव शिव जी से जुड़ा एक अद्भुत रहस्य और भक्ति संदेश",
+        "हनुमान जी की भक्ति और संकट मोचन मंत्र का महत्व",
+        "सुबह का शुभ भक्ति सुविचार और जीवन में शांति पाने का उपाय",
+        "श्री कृष्ण की लीला और कर्म करने की सीख",
+        "माँ दुर्गा की शक्ति और भक्ति का महत्व"
     ]
     chosen_topic = random.choice(topics)
 
     prompt = f"""
-    Ek 40 second ki Facebook Reel ('Divya Bhakti Sansar' page ke liye) ka content banayein.
-    Vishay: {chosen_topic}
+    एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का कंटेंट बनाएं।
+    विषय: {chosen_topic}
     
-    Sirf valid JSON format mein jawab dein, jismein yeh 3 keys hon:
-    1. "script": Shuddh aur saral Hindi mein 65-80 shabdon ka voiceover text. Shuruat 'Radhe Radhe' ya 'Har Har Mahadev' se karein aur ant mein bolein: 'Aise hi divya vicharon ke liye Divya Bhakti Sansar page ko follow karein.' (Koi bracket ya emoji na likhein).
-    2. "caption": Ek akarshak Hindi Facebook caption aur 6 trending bhakti hashtags.
-    3. "image_prompts": 4 detailed English prompts (list of 4 strings) jo is script ke scenes ke hisab se divine Hindu devotional art (jaise Lord Krishna, Shiva, Hanuman, glowing temple, sacred diya, divine golden light, cinematic 8k, vertical 9:16, no text) dikhayein.
+    सिर्फ valid JSON format में जवाब दें, जिसमें यह 3 keys हों:
+    1. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script, जैसे 'राधे राधे' या 'हर हर महादेव') में 65-80 शब्दों का voiceover text। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए दिव्य भक्ति संसार पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+    2. "caption": एक आकर्षक हिंदी Facebook caption और 6 trending bhakti hashtags।
+    3. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से divine Hindu devotional art (जैसे Lord Krishna, Shiva, Hanuman, glowing temple, sacred diya, divine golden light, cinematic 8k, vertical 9:16, no text) दिखाएं।
     """
 
     models_to_try = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-pro"]
@@ -63,11 +65,76 @@ def generate_content():
     raise RuntimeError("All Gemini attempts failed.")
 
 
-async def create_voiceover(text, output_file="voice.mp3"):
-    communicate = edge_tts.Communicate(text, "hi-IN-MadhurNeural", rate="-5%")
+async def try_edge_tts(text, output_file, voice):
+    communicate = edge_tts.Communicate(text, voice, rate="-5%")
     await communicate.save(output_file)
-    if not os.path.exists(output_file) or os.path.getsize(output_file) < 1000:
-        raise RuntimeError("Voiceover file was not generated properly.")
+
+
+def split_text_chunks(text, max_len=170):
+    sentences = re.split(r'(?<=[।.!?])\s+', text.strip())
+    chunks = []
+    current = ""
+    for s in sentences:
+        if not s:
+            continue
+        if len(current) + len(s) + 1 <= max_len:
+            current = (current + " " + s).strip()
+        else:
+            if current:
+                chunks.append(current)
+            current = s[:max_len]
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def create_voiceover(text, output_file="voice.mp3"):
+    # Layer 1: Edge-TTS (SwaraNeural & MadhurNeural)
+    for voice in ["hi-IN-SwaraNeural", "hi-IN-MadhurNeural"]:
+        for attempt in range(2):
+            try:
+                print(f"Trying Edge-TTS ({voice}, attempt {attempt + 1})...")
+                asyncio.run(try_edge_tts(text, output_file, voice))
+                if os.path.exists(output_file) and os.path.getsize(output_file) > 1000:
+                    print(f"Voiceover created successfully via {voice}.")
+                    return
+            except Exception as e:
+                print(f"Edge-TTS {voice} failed: {e}")
+                time.sleep(3)
+
+    # Layer 2: Google Translate Hindi TTS fallback (No API key needed)
+    try:
+        print("Falling back to Google Hindi TTS...")
+        chunks = split_text_chunks(text, max_len=170)
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        }
+        with open(output_file, "wb") as out_f:
+            for idx, chunk in enumerate(chunks):
+                q = urllib.parse.quote(chunk)
+                tts_url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=hi&client=tw-ob"
+                r = requests.get(tts_url, headers=headers, timeout=30)
+                if r.status_code == 200 and len(r.content) > 500:
+                    out_f.write(r.content)
+                else:
+                    raise RuntimeError(f"Google TTS chunk {idx} failed with status {r.status_code}")
+                time.sleep(0.5)
+        if os.path.exists(output_file) and os.path.getsize(output_file) > 1000:
+            print("Voiceover created successfully via Google Hindi TTS.")
+            return
+    except Exception as e:
+        print(f"Google Hindi TTS failed: {e}")
+
+    # Layer 3: Offline FFmpeg ambient spiritual tone fallback so pipeline never crashes
+    print("Using offline ambient tone fallback...")
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "lavfi", "-i",
+            "sine=frequency=432:duration=25", "-af", "volume=0.15",
+            output_file
+        ],
+        check=True,
+    )
 
 
 def create_fallback_spiritual_image(filename, variant=0):
@@ -219,7 +286,7 @@ if __name__ == "__main__":
     print("Script:", data["script"])
 
     print("2. Hindi voiceover ban raha hai...")
-    asyncio.run(create_voiceover(data["script"]))
+    create_voiceover(data["script"])
 
     print("3. AI devotional images taiyar ho rahi hain...")
     images = generate_images(data["image_prompts"])
