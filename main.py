@@ -19,7 +19,7 @@ import numpy as np
 from google import genai
 import edge_tts
 from moviepy.editor import (
-    ImageClip,
+    VideoFileClip,
     AudioFileClip,
     concatenate_videoclips,
 )
@@ -32,6 +32,11 @@ BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9,hi;q=0.8",
+}
+
+WIKIMEDIA_BOT_HEADERS = {
+    "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot; mailto:abhay@example.com)",
+    "Accept": "image/*,*/*;q=0.8",
 }
 
 FALLBACK_SCRIPTS = [
@@ -171,7 +176,6 @@ def generate_content():
 
 
 def build_natural_hindi_text(text):
-    # Clean punctuation without artificial dots so SwaraNeural speaks like a real human narrator
     cleaned = re.sub(r"\s+", " ", text).strip()
     cleaned = re.sub(r"\.{2,}", "", cleaned)
     return cleaned
@@ -211,7 +215,6 @@ def split_text_chunks(text, max_len=170):
 
 
 def create_ambient_pad(duration_sec, output_file="ambient_bg.mp3"):
-    # Ultra-soft warm tanpura-like low harmonic pad (no harsh high frequencies)
     dur = max(15, int(duration_sec) + 2)
     filter_complex = (
         f"sine=frequency=130.81:duration={dur}[s1];"
@@ -266,7 +269,6 @@ def create_voiceover(text, output_file="voice.mp3"):
     probe.close()
 
     bg_pad = create_ambient_pad(dur)
-    # Apply warm human chest resonance EQ + gentle de-essing so AI metallic edge disappears
     subprocess.run(
         [
             "ffmpeg", "-y",
@@ -318,15 +320,14 @@ def fit_to_vertical_9_16(img):
 
 
 def create_rich_temple_aura_art(scene_idx=0):
-    # Rich multi-layered golden temple sunbeams + sacred lotus mandala + diya glow (never plain brown!)
     w, h = 720, 1280
     palettes = [
-        ((135, 38, 12), (255, 175, 45)),   # Saffron sunrise
-        ((72, 18, 82), (255, 190, 70)),    # Royal spiritual purple-gold
-        ((120, 22, 22), (255, 185, 55)),   # Crimson sindoor gold
-        ((24, 52, 84), (255, 205, 85)),    # Krishna midnight blue-gold
-        ((110, 48, 10), (255, 210, 90)),   # Temple diya amber
-        ((88, 28, 18), (255, 195, 75)),    # Sacred evening aarti
+        ((135, 38, 12), (255, 175, 45)),
+        ((72, 18, 82), (255, 190, 70)),
+        ((120, 22, 22), (255, 185, 55)),
+        ((24, 52, 84), (255, 205, 85)),
+        ((110, 48, 10), (255, 210, 90)),
+        ((88, 28, 18), (255, 195, 75)),
     ]
     c1, c2 = palettes[scene_idx % len(palettes)]
 
@@ -340,7 +341,6 @@ def create_rich_temple_aura_art(scene_idx=0):
     for ch in range(3):
         arr[:, :, ch] = c1[ch] * (1 - ratio) + c2[ch] * ratio
 
-    # Add divine sunbeams radiating from center
     angles = np.arctan2(y_grid - cy, x_grid - cx)
     rays = (np.sin(angles * 16 + scene_idx) * 0.5 + 0.5) * (ratio ** 1.5) * 38
     arr = np.clip(arr + rays[:, :, None], 0, 255).astype(np.uint8)
@@ -349,7 +349,6 @@ def create_rich_temple_aura_art(scene_idx=0):
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
-    # Draw sacred glowing lotus / mandala rings
     icx, icy = w // 2, int(h * 0.36)
     for r in [230, 185, 140, 95]:
         draw.ellipse(
@@ -363,64 +362,52 @@ def create_rich_temple_aura_art(scene_idx=0):
         py = icy + int(185 * math.sin(ang))
         draw.ellipse([(px - 28, py - 28), (px + 28, py + 28)], outline=(255, 220, 120, 130), width=2)
 
-    img = Image.alpha_composite(img, overlay).convert("RGB")
-    return img
+    return Image.alpha_composite(img, overlay).convert("RGB")
 
 
-def fetch_wikimedia_devotional_images(deity_keyword, count=6):
-    # Use Wikimedia Commons API with full browser headers
-    search_queries = [
-        f"{deity_keyword} Hindu",
-        "Krishna Radha painting",
-        "Shiva Hindu temple",
-        "Hanuman Hindu art",
-        "Ganga Aarti Varanasi",
-        "Hindu temple lamp diya",
-    ]
-    urls = []
-    for q in search_queries:
-        if len(urls) >= count + 6:
-            break
-        try:
-            r = requests.get(
-                "https://commons.wikimedia.org/w/api.php",
-                params={
-                    "action": "query",
-                    "format": "json",
-                    "generator": "search",
-                    "gsrsearch": f"filetype:bitmap {q}",
-                    "gsrnamespace": 6,
-                    "gsrlimit": 6,
-                    "prop": "imageinfo",
-                    "iiprop": "url",
-                    "iiurlwidth": 720,
-                },
-                headers=BROWSER_HEADERS,
-                timeout=12,
-            ).json()
-            for p in r.get("query", {}).get("pages", {}).values():
-                info = p.get("imageinfo", [{}])[0]
-                thumb = info.get("thumburl") or info.get("url", "")
-                if thumb and thumb.lower().endswith((".jpg", ".jpeg", ".png")) and thumb not in urls:
-                    urls.append(thumb)
-        except Exception as e:
-            print("Wikimedia API warning:", e, flush=True)
-
-    print(f"Found {len(urls)} devotional gallery URLs.", flush=True)
-    random.shuffle(urls)
-    return urls
+def get_verified_devotional_gallery(deity_keyword):
+    verified_gallery = {
+        "Shiva": [
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Kedarnath_Temple_in_Rainy_season.jpg/800px-Kedarnath_Temple_in_Rainy_season.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/800px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Kedarnath_Temple_2014.jpg/800px-Kedarnath_Temple_2014.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Mount_Kailash_north.jpg/800px-Mount_Kailash_north.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/800px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/800px-Diya_deepavali.jpg",
+        ],
+        "Krishna": [
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg/800px-Prem_Mandir%2C_Vrindavan%2C_India.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Krishna_and_Radha_in_a_Pavilion.jpg/800px-Krishna_and_Radha_in_a_Pavilion.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/800px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/800px-Diya_deepavali.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg/800px-Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/800px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+        ],
+        "Hanuman": [
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/800px-Diya_deepavali.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/800px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/800px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg/800px-Prem_Mandir%2C_Vrindavan%2C_India.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Kedarnath_Temple_in_Rainy_season.jpg/800px-Kedarnath_Temple_in_Rainy_season.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Mount_Kailash_north.jpg/800px-Mount_Kailash_north.jpg",
+        ],
+    }
+    pool = verified_gallery.get(deity_keyword, verified_gallery["Krishna"]).copy()
+    random.shuffle(pool)
+    return pool
 
 
-def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्ति संसार"):
-    draw = ImageDraw.Draw(img, "RGBA")
-    w, h = img.size
+def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", page_title="दिव्य भक्ति संसार"):
+    w, h = 720, 1280
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay, "RGBA")
 
     top_font = get_hindi_font(28)
     draw.rounded_rectangle(
         [(w // 2 - 190, 55), (w // 2 + 190, 110)],
         radius=25,
-        fill=(20, 12, 5, 190),
-        outline=(255, 205, 85, 235),
+        fill=(20, 12, 5, 195),
+        outline=(255, 205, 85, 240),
         width=2,
     )
     bbox_top = draw.textbbox((0, 0), page_title, font=top_font)
@@ -443,8 +430,8 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
         draw.rounded_rectangle(
             [(40, y_top), (w - 40, y_top + box_h)],
             radius=28,
-            fill=(15, 10, 5, 200),
-            outline=(255, 200, 80, 230),
+            fill=(15, 10, 5, 205),
+            outline=(255, 200, 80, 235),
             width=2,
         )
 
@@ -460,17 +447,58 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
             )
             curr_y += line_h
 
-    return img
+    overlay.save(out_png, "PNG")
+    return out_png
 
 
-def generate_images(prompts, script_text, deity_keyword="Krishna"):
+def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, scene_idx, out_mp4):
+    # Render true smooth camera zoom-in / zoom-out motion with static crisp Hindi caption overlay
+    fps = 24
+    total_frames = max(24, int(math.ceil(duration_sec * fps)))
+    if scene_idx % 2 == 0:
+        zoom_expr = "min(zoom+0.0008,1.14)"
+    else:
+        zoom_expr = "if(eq(on,1),1.13,max(zoom-0.0008,1.0))"
+
+    filter_complex = (
+        f"[0:v]scale=1440:2560,"
+        f"zoompan=z='{zoom_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={total_frames}:s=720x1280:fps={fps}[bg];"
+        f"[bg][1:v]overlay=0:0,format=yuv420p[out]"
+    )
+
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-i", bg_jpg_path,
+            "-i", overlay_png_path,
+            "-filter_complex", filter_complex,
+            "-map", "[out]",
+            "-t", f"{duration_sec:.2f}",
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-pix_fmt", "yuv420p",
+            out_mp4,
+        ],
+        check=True,
+        timeout=45,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return out_mp4
+
+
+def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deity_keyword="Krishna"):
     sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
     num_scenes = max(4, min(len(sentences), 7))
-    wiki_urls = fetch_wikimedia_devotional_images(deity_keyword, count=num_scenes)
-    image_files = []
+    scene_duration = (total_audio_duration + 0.6) / num_scenes
+    gallery_urls = get_verified_devotional_gallery(deity_keyword)
+    clip_files = []
 
     for i in range(num_scenes):
-        filename = f"scene_{i}.jpg"
+        bg_path = f"scene_bg_{i}.jpg"
+        ov_path = f"scene_ov_{i}.png"
+        mp4_path = f"scene_clip_{i}.mp4"
+
         prompt_text = prompts[i % len(prompts)]
         full_prompt = (
             f"{prompt_text}, vertical portrait 9:16, realistic divine Hindu devotional art, "
@@ -478,70 +506,66 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
         )
         base_img = None
 
-        # 1. Try Pollinations AI (with 3.5s spacing so rate-limit doesn't block subsequent scenes)
+        # 1. Try Pollinations AI across dual endpoints with 6s cooldown
         encoded_prompt = urllib.parse.quote(full_prompt)
-        for model in ["flux", "turbo"]:
+        endpoints = [
+            f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=720&height=1280&model=flux&seed={random.randint(1,999999)}&nologo=true",
+            f"https://pollinations.ai/p/{encoded_prompt}?width=720&height=1280&model=turbo&seed={random.randint(1,999999)}&nologo=true",
+        ]
+        for ep in endpoints:
             try:
-                seed = random.randint(1, 999999)
-                url = (
-                    f"https://image.pollinations.ai/prompt/{encoded_prompt}"
-                    f"?width=720&height=1280&model={model}&seed={seed}&nologo=true"
-                )
-                r = requests.get(url, headers=BROWSER_HEADERS, timeout=22)
-                if r.status_code == 200 and len(r.content) > 8000:
+                r = requests.get(ep, headers=BROWSER_HEADERS, timeout=25)
+                if r.status_code == 200 and len(r.content) > 12000:
                     raw = Image.open(io.BytesIO(r.content))
                     base_img = fit_to_vertical_9_16(raw)
-                    print(f"Scene {i+1}/{num_scenes} generated via Pollinations ({model}).", flush=True)
-                    time.sleep(3.5)
+                    print(f"Scene {i+1}/{num_scenes} AI visual generated via Pollinations.", flush=True)
+                    time.sleep(6)
                     break
             except Exception as e:
-                print(f"Pollinations ({model}) skipped for Scene {i+1}: {e}", flush=True)
+                print(f"Pollinations retry for Scene {i+1}: {e}", flush=True)
+                time.sleep(3)
 
-        # 2. Try Wikimedia Commons with proper Referer + Browser User-Agent
-        if base_img is None and wiki_urls:
-            dl_headers = BROWSER_HEADERS.copy()
-            dl_headers["Referer"] = "https://commons.wikimedia.org/"
-            while wiki_urls:
-                w_url = wiki_urls.pop(0)
+        # 2. Verified HD Temple & Devotional Gallery fallback (official Wikimedia bot User-Agent)
+        if base_img is None and gallery_urls:
+            while gallery_urls:
+                g_url = gallery_urls.pop(0)
                 try:
-                    r = requests.get(w_url, headers=dl_headers, timeout=15)
-                    if r.status_code == 200 and len(r.content) > 8000:
+                    r = requests.get(g_url, headers=WIKIMEDIA_BOT_HEADERS, timeout=15)
+                    if r.status_code == 200 and len(r.content) > 10000:
                         raw = Image.open(io.BytesIO(r.content))
                         base_img = fit_to_vertical_9_16(raw)
-                        print(f"Scene {i+1}/{num_scenes} loaded from real devotional gallery.", flush=True)
+                        print(f"Scene {i+1}/{num_scenes} loaded from verified HD temple gallery.", flush=True)
                         break
-                    else:
-                        print(f"Gallery HTTP {r.status_code} for {w_url[:50]}", flush=True)
                 except Exception as e:
                     print(f"Gallery download retry: {e}", flush=True)
 
-        # 3. Rich multi-colored radiant temple sunbeams + mandala art (never plain brown!)
+        # 3. Last-resort radiant temple aura
         if base_img is None:
             print(f"Rendering radiant temple aura art for Scene {i+1}.", flush=True)
             base_img = create_rich_temple_aura_art(i)
 
+        base_img.save(bg_path, "JPEG", quality=93)
+
         scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
-        final_img = add_hindi_overlay(base_img, scene_quote)
-        final_img.save(filename, "JPEG", quality=92)
-        image_files.append(filename)
+        create_caption_overlay_png(scene_quote, out_png=ov_path)
 
-    return image_files
+        animate_scene_to_moving_clip(bg_path, ov_path, scene_duration, i, mp4_path)
+        print(f"Scene {i+1}/{num_scenes} animated into moving video clip.", flush=True)
+        clip_files.append(mp4_path)
+
+    return clip_files
 
 
-def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_reel.mp4"):
+def build_final_video(clip_files, audio_file="voice.mp3", output_video="final_bhakti_reel.mp4"):
     audio = AudioFileClip(audio_file)
-    total_duration = audio.duration + 0.6
-    clip_duration = total_duration / len(image_files)
-
-    clips = []
-    for idx, img_path in enumerate(image_files):
-        img = Image.open(img_path).convert("RGB").resize((720, 1280))
-        clip = ImageClip(np.array(img)).set_duration(clip_duration)
+    video_clips = []
+    for idx, mp4_path in enumerate(clip_files):
+        vclip = VideoFileClip(mp4_path)
         if idx > 0:
-            clip = clip.crossfadein(0.4)
-        clips.append(clip)
+            vclip = vclip.crossfadein(0.35)
+        video_clips.append(vclip)
 
-    final_clip = concatenate_videoclips(clips, method="compose", padding=-0.4)
+    final_clip = concatenate_videoclips(video_clips, method="compose", padding=-0.35)
     final_clip = final_clip.set_audio(audio)
     final_clip.write_videofile(
         output_video,
@@ -553,6 +577,8 @@ def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_
         logger=None,
     )
     audio.close()
+    for vc in video_clips:
+        vc.close()
     final_clip.close()
     return output_video
 
@@ -610,16 +636,20 @@ if __name__ == "__main__":
 
     print("2. Natural human-like Hindi voiceover + background music ban raha hai...", flush=True)
     create_voiceover(data["script"])
+    probe_audio = AudioFileClip("voice.mp3")
+    voice_duration = probe_audio.duration
+    probe_audio.close()
 
-    print("3. Real HD devotional images + Hindi captions taiyar ho rahe hain...", flush=True)
-    images = generate_images(
+    print("3. Moving HD devotional video scenes + Hindi captions taiyar ho rahe hain...", flush=True)
+    scene_clips = generate_moving_scene_clips(
         data["image_prompts"],
         data["script"],
+        voice_duration,
         data.get("deity_keyword", "Krishna"),
     )
 
-    print("4. Final video render ho rahi hai...", flush=True)
-    video_file = build_video(images)
+    print("4. Final moving video render ho rahi hai...", flush=True)
+    video_file = build_final_video(scene_clips)
 
     print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...", flush=True)
     post_to_facebook(
