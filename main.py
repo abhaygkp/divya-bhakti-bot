@@ -3,6 +3,7 @@ import io
 import re
 import json
 import time
+import math
 import asyncio
 import random
 import textwrap
@@ -27,11 +28,17 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
 
+BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9,hi;q=0.8",
+}
+
 FALLBACK_SCRIPTS = [
     {
         "title": "भगवद गीता का जीवन बदलने वाला उपदेश 🙏 | Shri Krishna Motivational Suvichar",
         "deity_keyword": "Krishna",
-        "script": "राधे राधे। श्रीमद्भगवद्गीता में भगवान श्रीकृष्ण कहते हैं कि मनुष्य का अधिकार केवल कर्म करने में है, उसके फल की चिंता करने में नहीं। जब आप बिना किसी भय और स्वार्थ के अपना कर्तव्य निभाते हैं, तो स्वयं ईश्वर आपके मार्ग की हर बाधा को दूर कर देते हैं। मन को शांत रखें और प्रभु पर अटूट विश्वास बनाए रखें। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
+        "script": "राधे राधे। श्रीमद्भगवद्गीता में भगवान श्रीकृष्ण कहते हैं, कि मनुष्य का अधिकार केवल कर्म करने में है, उसके फल की चिंता करने में नहीं। जब आप बिना किसी भय और स्वार्थ के अपना कर्तव्य निभाते हैं, तो स्वयं ईश्वर आपके मार्ग की हर बाधा को दूर कर देते हैं। मन को शांत रखें, और प्रभु पर अटूट विश्वास बनाए रखें। ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।",
         "description": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। जीवन की हर उलझन को दूर करने वाला श्रीमद्भगवद्गीता का दिव्य संदेश। कमेंट में 'राधे राधे' जरूर लिखें! 🙏✨",
         "seo_tags": "Shri Krishna Suvichar, Bhagavad Gita Quotes in Hindi, Radhe Radhe Status, Morning Bhakti Video, Krishna Vani, Sanatan Dharma, Hindi Motivational Video, Divya Bhakti Sansar",
         "hashtags": "#ShriKrishna #BhagavadGita #RadheRadhe #KrishnaVani #BhaktiReels #Suvichar #SanatanDharma #SpiritualIndia #MorningMotivation #DivyaBhaktiSansar",
@@ -39,13 +46,15 @@ FALLBACK_SCRIPTS = [
             "Lord Krishna playing divine flute under glowing kadamba tree at golden sunrise, realistic Indian devotional painting",
             "Sacred Bhagavad Gita open with glowing golden divine light rays and lotus flowers, cinematic 8k",
             "Ancient Vrindavan temple on Yamuna river bank with glowing diyas at twilight, realistic photography",
-            "Radiant Lord Krishna peacock feather and golden lotus in divine aura, ultra detailed"
+            "Radiant Lord Krishna peacock feather and golden lotus in divine aura, ultra detailed",
+            "Glowing golden brass oil lamps diyas arranged in Indian temple courtyard at dusk, realistic photo",
+            "Divine golden sunbeams shining over sacred river Ganga at Varanasi ghats in morning, realistic"
         ],
     },
     {
         "title": "महादेव की कृपा से हर संकट दूर होगा 🔱 | Har Har Mahadev Bhakti Status",
         "deity_keyword": "Shiva",
-        "script": "हर हर महादेव। जीवन में जब भी कोई बड़ा संकट आए, तो घबराएं नहीं, बस सच्चे मन से महादेव का स्मरण करें। भोलेनाथ अपने भक्तों की हर पुकार सुनते हैं और विष को भी अमृत में बदल देते हैं। श्रद्धा और धैर्य ही शिव भक्ति की सबसे बड़ी शक्ति है। आज का दिन महादेव के आशीर्वाद से मंगलमय हो। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
+        "script": "हर हर महादेव। जीवन में जब भी कोई बड़ा संकट आए, तो घबराएं नहीं, बस सच्चे मन से महादेव का स्मरण करें। भोलेनाथ अपने भक्तों की हर पुकार सुनते हैं, और विष को भी अमृत में बदल देते हैं। श्रद्धा और धैर्य ही शिव भक्ति की सबसे बड़ी शक्ति है। आज का दिन महादेव के आशीर्वाद से मंगलमय हो। ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।",
         "description": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। भोलेनाथ की कृपा पाने के लिए यह दिव्य संदेश जरूर सुनें। कमेंट में 'हर हर महादेव' लिखें! 🔱🕉️",
         "seo_tags": "Har Har Mahadev Status, Lord Shiva Bhakti Video, Bholenath Suvichar, Kedarnath Darshan, Shiv Shakti Quotes, Morning Bhakti Sandesh, Sanatan Dharma, Divya Bhakti Sansar",
         "hashtags": "#HarHarMahadev #Mahadev #Bholenath #ShivShakti #OmNamahShivaya #BhaktiReels #Suvichar #SanatanDharma #ViralBhakti #DivyaBhaktiSansar",
@@ -53,13 +62,15 @@ FALLBACK_SCRIPTS = [
             "Majestic Lord Shiva meditating in serene snow-capped Himalayas with crescent moon and Ganga, cinematic 8k",
             "Sacred ancient Kedarnath temple in Himalayas bathed in golden morning sunbeams, realistic photo",
             "Sacred Shivling adorned with bilva leaves, rudraksha and glowing brass diyas in temple, realistic",
-            "Evening Ganga Aarti at Varanasi ghats with glowing fire lamps and spiritual atmosphere, realistic"
+            "Evening Ganga Aarti at Varanasi ghats with glowing fire lamps and spiritual atmosphere, realistic",
+            "Snow covered Mount Kailash glowing in golden sunrise light, serene spiritual landscape, 8k",
+            "Traditional Indian temple bells and glowing oil lamps in ancient stone mandir, warm light"
         ],
     },
     {
         "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति 🚩 | Jai Bajrangbali Bhakti Video",
         "deity_keyword": "Hanuman",
-        "script": "जय श्री राम। जय बजरंगबली। जहां प्रभु श्रीराम का नाम लिया जाता है, वहां हनुमान जी स्वयं अपने भक्तों की रक्षा के लिए उपस्थित रहते हैं। हनुमान चालीसा का नियमित पाठ मन से हर भय, नकारात्मकता और संकट को दूर कर असीम साहस प्रदान करता है। सच्ची भक्ति से असंभव कार्य भी संभव हो जाते हैं। ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।",
+        "script": "जय श्री राम। जय बजरंगबली। जहां प्रभु श्रीराम का नाम लिया जाता है, वहां हनुमान जी स्वयं अपने भक्तों की रक्षा के लिए उपस्थित रहते हैं। हनुमान चालीसा का नियमित पाठ, मन से हर भय, नकारात्मकता और संकट को दूर कर असीम साहस प्रदान करता है। सच्ची भक्ति से असंभव कार्य भी संभव हो जाते हैं। ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।",
         "description": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। बजरंगबली की कृपा और सकारात्मक ऊर्जा के लिए इस वीडियो को शेयर करें। कमेंट में 'जय श्री राम' लिखें! 🚩🙏",
         "seo_tags": "Jai Hanuman Status, Bajrangbali Bhakti Video, Hanuman Chalisa Benefits, Jai Shri Ram Quotes, Sankat Mochan Hanuman, Morning Devotional Video, Divya Bhakti Sansar",
         "hashtags": "#JaiHanuman #Bajrangbali #JaiShriRam #SankatMochan #HanumanChalisa #BhaktiReels #Suvichar #SanatanDharma #SpiritualVibes #DivyaBhaktiSansar",
@@ -67,7 +78,9 @@ FALLBACK_SCRIPTS = [
             "Divine Lord Hanuman in devotion with glowing golden aura and sacred gada at sunrise, realistic art",
             "Ancient Hindu temple illuminated with hundreds of glowing oil diyas at dusk, realistic photography",
             "Sacred saffron temple flag fluttering against golden sunrise clouds, cinematic 8k",
-            "Glowing golden diya and marigold flowers on ancient temple steps, warm spiritual light"
+            "Glowing golden diya and marigold flowers on ancient temple steps, warm spiritual light",
+            "Majestic sunrise over ancient Indian temple spire with golden rays, peaceful spiritual atmosphere",
+            "Traditional brass diya flame glowing warmly in dark temple sanctum, hyper realistic"
         ],
     },
 ]
@@ -92,7 +105,7 @@ def get_hindi_font(size=44):
     if not os.path.exists(font_path):
         try:
             url = "https://github.com/googlefonts/noto-fonts/raw/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Bold.ttf"
-            r = requests.get(url, timeout=15)
+            r = requests.get(url, headers=BROWSER_HEADERS, timeout=15)
             if r.status_code == 200 and len(r.content) > 10000:
                 with open(font_path, "wb") as f:
                     f.write(r.content)
@@ -123,7 +136,7 @@ def generate_content():
     सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
     1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द, जैसे 'भगवद गीता का दिव्य उपदेश 🙏 | Shri Krishna Suvichar')।
     2. "deity_keyword": "{deity_kw}"
-    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे, भावपूर्ण वाक्य लिखें और स्वाभाविक विराम के लिए अल्पविराम (,) और पूर्णविराम (।) लगाएं। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
     4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
     5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
     6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
@@ -158,9 +171,9 @@ def generate_content():
 
 
 def build_natural_hindi_text(text):
+    # Clean punctuation without artificial dots so SwaraNeural speaks like a real human narrator
     cleaned = re.sub(r"\s+", " ", text).strip()
-    cleaned = cleaned.replace("।", "। ... ")
-    cleaned = cleaned.replace(",", ", .. ")
+    cleaned = re.sub(r"\.{2,}", "", cleaned)
     return cleaned
 
 
@@ -169,8 +182,8 @@ async def _edge_tts_worker(text, output_file, voice):
     communicate = edge_tts.Communicate(
         natural_text,
         voice,
-        rate="-8%",
-        pitch="-2Hz",
+        rate="-12%",
+        pitch="-3Hz",
     )
     await communicate.save(output_file)
 
@@ -197,14 +210,14 @@ def split_text_chunks(text, max_len=170):
     return chunks
 
 
-def create_ambient_flute_pad(duration_sec, output_file="ambient_bg.mp3"):
+def create_ambient_pad(duration_sec, output_file="ambient_bg.mp3"):
+    # Ultra-soft warm tanpura-like low harmonic pad (no harsh high frequencies)
     dur = max(15, int(duration_sec) + 2)
     filter_complex = (
-        f"sine=frequency=216:duration={dur}[s1];"
-        f"sine=frequency=324:duration={dur}[s2];"
-        f"sine=frequency=432:duration={dur}[s3];"
-        "[s1][s2][s3]amix=inputs=3:weights=0.4 0.35 0.25,"
-        "lowpass=f=750,aecho=0.8:0.88:60:0.4,volume=0.06"
+        f"sine=frequency=130.81:duration={dur}[s1];"
+        f"sine=frequency=196.00:duration={dur}[s2];"
+        "[s1][s2]amix=inputs=2:weights=0.6 0.4,"
+        "lowpass=f=380,aecho=0.8:0.85:80:0.35,volume=0.045"
     )
     subprocess.run(
         [
@@ -230,7 +243,7 @@ def create_voiceover(text, output_file="voice.mp3"):
             print(f"Trying Edge-TTS ({voice}, max 25s timeout)...", flush=True)
             asyncio.run(try_edge_tts_with_timeout(text, raw_voice, voice, timeout_sec=25))
             if os.path.exists(raw_voice) and os.path.getsize(raw_voice) > 1000:
-                print(f"Natural voiceover created via {voice}.", flush=True)
+                print(f"Natural human-like voiceover created via {voice}.", flush=True)
                 voice_ready = True
                 break
         except Exception as e:
@@ -239,14 +252,11 @@ def create_voiceover(text, output_file="voice.mp3"):
     if not voice_ready:
         print("Using fast Google Hindi TTS fallback...", flush=True)
         chunks = split_text_chunks(text, max_len=170)
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-        }
         with open(raw_voice, "wb") as out_f:
             for chunk in chunks:
                 q = urllib.parse.quote(chunk)
                 tts_url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=hi&client=tw-ob"
-                r = requests.get(tts_url, headers=headers, timeout=15)
+                r = requests.get(tts_url, headers=BROWSER_HEADERS, timeout=15)
                 if r.status_code == 200 and len(r.content) > 500:
                     out_f.write(r.content)
                 time.sleep(0.3)
@@ -255,14 +265,17 @@ def create_voiceover(text, output_file="voice.mp3"):
     dur = probe.duration
     probe.close()
 
-    bg_pad = create_ambient_flute_pad(dur)
+    bg_pad = create_ambient_pad(dur)
+    # Apply warm human chest resonance EQ + gentle de-essing so AI metallic edge disappears
     subprocess.run(
         [
             "ffmpeg", "-y",
             "-i", raw_voice,
             "-i", bg_pad,
             "-filter_complex",
-            "[0:a]aresample=44100,equalizer=f=220:t=q:w=1:g=2,acompressor=threshold=-18dB:ratio=2.5[v];"
+            "[0:a]aresample=44100,highpass=f=85,lowpass=f=7200,"
+            "equalizer=f=180:t=q:w=1.2:g=3.5,equalizer=f=3200:t=q:w=1.5:g=-2.5,"
+            "acompressor=threshold=-20dB:ratio=2.2[v];"
             "[1:a]aresample=44100[bg];"
             "[v][bg]amix=inputs=2:duration=first:dropout_transition=2[out]",
             "-map", "[out]",
@@ -274,7 +287,7 @@ def create_voiceover(text, output_file="voice.mp3"):
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    print("Studio voice + spiritual background audio mixed successfully.", flush=True)
+    print("Studio warm voice + background audio mixed successfully.", flush=True)
 
 
 def fit_to_vertical_9_16(img):
@@ -282,8 +295,8 @@ def fit_to_vertical_9_16(img):
     img = img.convert("RGB")
     w, h = img.size
 
-    # Crop bottom 5% to cleanly remove any AI corner watermark
-    img = img.crop((0, 0, w, int(h * 0.95)))
+    # Crop bottom 6% to cleanly remove any AI corner watermark
+    img = img.crop((0, 0, w, int(h * 0.94)))
     w, h = img.size
 
     bg = img.resize((target_w, target_h), Image.Resampling.LANCZOS).filter(
@@ -304,22 +317,69 @@ def fit_to_vertical_9_16(img):
     return canvas
 
 
+def create_rich_temple_aura_art(scene_idx=0):
+    # Rich multi-layered golden temple sunbeams + sacred lotus mandala + diya glow (never plain brown!)
+    w, h = 720, 1280
+    palettes = [
+        ((135, 38, 12), (255, 175, 45)),   # Saffron sunrise
+        ((72, 18, 82), (255, 190, 70)),    # Royal spiritual purple-gold
+        ((120, 22, 22), (255, 185, 55)),   # Crimson sindoor gold
+        ((24, 52, 84), (255, 205, 85)),    # Krishna midnight blue-gold
+        ((110, 48, 10), (255, 210, 90)),   # Temple diya amber
+        ((88, 28, 18), (255, 195, 75)),    # Sacred evening aarti
+    ]
+    c1, c2 = palettes[scene_idx % len(palettes)]
+
+    y_grid, x_grid = np.ogrid[:h, :w]
+    cx, cy = w / 2.0, h * 0.36
+    dist = np.sqrt((x_grid - cx) ** 2 + (y_grid - cy) ** 2)
+    max_dist = np.sqrt(cx ** 2 + (h - cy) ** 2)
+    ratio = np.clip(1.0 - (dist / max_dist) ** 0.75, 0, 1)
+
+    arr = np.zeros((h, w, 3), dtype=np.float32)
+    for ch in range(3):
+        arr[:, :, ch] = c1[ch] * (1 - ratio) + c2[ch] * ratio
+
+    # Add divine sunbeams radiating from center
+    angles = np.arctan2(y_grid - cy, x_grid - cx)
+    rays = (np.sin(angles * 16 + scene_idx) * 0.5 + 0.5) * (ratio ** 1.5) * 38
+    arr = np.clip(arr + rays[:, :, None], 0, 255).astype(np.uint8)
+
+    img = Image.fromarray(arr).convert("RGBA")
+    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    # Draw sacred glowing lotus / mandala rings
+    icx, icy = w // 2, int(h * 0.36)
+    for r in [230, 185, 140, 95]:
+        draw.ellipse(
+            [(icx - r, icy - r), (icx + r, icy + r)],
+            outline=(255, 235, 150, 145),
+            width=3,
+        )
+    for k in range(24):
+        ang = (2 * math.pi * k) / 24
+        px = icx + int(185 * math.cos(ang))
+        py = icy + int(185 * math.sin(ang))
+        draw.ellipse([(px - 28, py - 28), (px + 28, py + 28)], outline=(255, 220, 120, 130), width=2)
+
+    img = Image.alpha_composite(img, overlay).convert("RGB")
+    return img
+
+
 def fetch_wikimedia_devotional_images(deity_keyword, count=6):
-    # Direct 800px JPG thumbnail API from Wikimedia Commons (fast, high-res & never 403)
+    # Use Wikimedia Commons API with full browser headers
     search_queries = [
         f"{deity_keyword} Hindu",
         "Krishna Radha painting",
-        "Shiva Parvati Hindu art",
+        "Shiva Hindu temple",
         "Hanuman Hindu art",
-        "Hindu temple India",
         "Ganga Aarti Varanasi",
+        "Hindu temple lamp diya",
     ]
-    headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; DivyaBhaktiBot/1.0; +https://github.com/abhaygkp)"
-    }
     urls = []
     for q in search_queries:
-        if len(urls) >= count + 4:
+        if len(urls) >= count + 6:
             break
         try:
             r = requests.get(
@@ -333,9 +393,9 @@ def fetch_wikimedia_devotional_images(deity_keyword, count=6):
                     "gsrlimit": 6,
                     "prop": "imageinfo",
                     "iiprop": "url",
-                    "iiurlwidth": 800,
+                    "iiurlwidth": 720,
                 },
-                headers=headers,
+                headers=BROWSER_HEADERS,
                 timeout=12,
             ).json()
             for p in r.get("query", {}).get("pages", {}).values():
@@ -344,9 +404,9 @@ def fetch_wikimedia_devotional_images(deity_keyword, count=6):
                 if thumb and thumb.lower().endswith((".jpg", ".jpeg", ".png")) and thumb not in urls:
                     urls.append(thumb)
         except Exception as e:
-            print("Wikimedia fetch warning:", e, flush=True)
+            print("Wikimedia API warning:", e, flush=True)
 
-    print(f"Fetched {len(urls)} verified HD devotional URLs.", flush=True)
+    print(f"Found {len(urls)} devotional gallery URLs.", flush=True)
     random.shuffle(urls)
     return urls
 
@@ -359,8 +419,8 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
     draw.rounded_rectangle(
         [(w // 2 - 190, 55), (w // 2 + 190, 110)],
         radius=25,
-        fill=(20, 12, 5, 185),
-        outline=(255, 200, 80, 230),
+        fill=(20, 12, 5, 190),
+        outline=(255, 205, 85, 235),
         width=2,
     )
     bbox_top = draw.textbbox((0, 0), page_title, font=top_font)
@@ -369,7 +429,7 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
         ((w - tw) // 2, 66),
         page_title,
         font=top_font,
-        fill=(255, 218, 115, 255),
+        fill=(255, 222, 120, 255),
     )
 
     if sentence_text:
@@ -383,8 +443,8 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
         draw.rounded_rectangle(
             [(40, y_top), (w - 40, y_top + box_h)],
             radius=28,
-            fill=(15, 10, 5, 195),
-            outline=(255, 195, 75, 220),
+            fill=(15, 10, 5, 200),
+            outline=(255, 200, 80, 230),
             width=2,
         )
 
@@ -404,9 +464,6 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
 
 
 def generate_images(prompts, script_text, deity_keyword="Krishna"):
-    headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; DivyaBhaktiBot/1.0; +https://github.com/abhaygkp)"
-    }
     sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
     num_scenes = max(4, min(len(sentences), 7))
     wiki_urls = fetch_wikimedia_devotional_images(deity_keyword, count=num_scenes)
@@ -421,38 +478,47 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
         )
         base_img = None
 
+        # 1. Try Pollinations AI (with 3.5s spacing so rate-limit doesn't block subsequent scenes)
         encoded_prompt = urllib.parse.quote(full_prompt)
-        try:
-            seed = random.randint(1, 999999)
-            url = (
-                f"https://image.pollinations.ai/prompt/{encoded_prompt}"
-                f"?width=720&height=1280&model=flux&seed={seed}&nologo=true"
-            )
-            r = requests.get(url, headers=headers, timeout=18)
-            if r.status_code == 200 and len(r.content) > 8000:
-                raw = Image.open(io.BytesIO(r.content))
-                base_img = fit_to_vertical_9_16(raw)
-                print(f"Scene {i+1}/{num_scenes} generated via Pollinations AI.", flush=True)
-                time.sleep(2)
-        except Exception as e:
-            print(f"Pollinations skipped for Scene {i+1}: {e}", flush=True)
+        for model in ["flux", "turbo"]:
+            try:
+                seed = random.randint(1, 999999)
+                url = (
+                    f"https://image.pollinations.ai/prompt/{encoded_prompt}"
+                    f"?width=720&height=1280&model={model}&seed={seed}&nologo=true"
+                )
+                r = requests.get(url, headers=BROWSER_HEADERS, timeout=22)
+                if r.status_code == 200 and len(r.content) > 8000:
+                    raw = Image.open(io.BytesIO(r.content))
+                    base_img = fit_to_vertical_9_16(raw)
+                    print(f"Scene {i+1}/{num_scenes} generated via Pollinations ({model}).", flush=True)
+                    time.sleep(3.5)
+                    break
+            except Exception as e:
+                print(f"Pollinations ({model}) skipped for Scene {i+1}: {e}", flush=True)
 
+        # 2. Try Wikimedia Commons with proper Referer + Browser User-Agent
         if base_img is None and wiki_urls:
+            dl_headers = BROWSER_HEADERS.copy()
+            dl_headers["Referer"] = "https://commons.wikimedia.org/"
             while wiki_urls:
                 w_url = wiki_urls.pop(0)
                 try:
-                    r = requests.get(w_url, headers=headers, timeout=15)
+                    r = requests.get(w_url, headers=dl_headers, timeout=15)
                     if r.status_code == 200 and len(r.content) > 8000:
                         raw = Image.open(io.BytesIO(r.content))
                         base_img = fit_to_vertical_9_16(raw)
                         print(f"Scene {i+1}/{num_scenes} loaded from real devotional gallery.", flush=True)
                         break
+                    else:
+                        print(f"Gallery HTTP {r.status_code} for {w_url[:50]}", flush=True)
                 except Exception as e:
                     print(f"Gallery download retry: {e}", flush=True)
 
+        # 3. Rich multi-colored radiant temple sunbeams + mandala art (never plain brown!)
         if base_img is None:
-            print(f"Using warm temple gold gradient for Scene {i+1}.", flush=True)
-            base_img = Image.new("RGB", (720, 1280), (65, 25, 10))
+            print(f"Rendering radiant temple aura art for Scene {i+1}.", flush=True)
+            base_img = create_rich_temple_aura_art(i)
 
         scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
         final_img = add_hindi_overlay(base_img, scene_quote)
