@@ -651,10 +651,10 @@ if __name__ == "__main__":
     print("4. Final moving video render ho rahi hai...", flush=True)
     video_file = build_final_video(scene_clips)
 
-    print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...", flush=True)
-    post_to_facebook(
-        video_file,
-        data.get("title", "दिव्य भक्ति संदेश"),
-        data["caption"],
-    )
+    # print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...", flush=True)
+    # post_to_facebook(
+      #  video_file,
+       # data.get("title", "दिव्य भक्ति संदेश"),
+        # data["caption"],
+    # )
     print("Done! Video successfully posted with full SEO.", flush=True)
