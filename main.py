@@ -123,11 +123,11 @@ def generate_content():
     सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
     1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द, जैसे 'भगवद गीता का दिव्य उपदेश 🙏 | Shri Krishna Suvichar')।
     2. "deity_keyword": "{deity_kw}"
-    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
     4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
     5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
     6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
-    7. "image_prompts": 4 detailed English prompts (list of 4 strings) जो realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
+    7. "image_prompts": 6 detailed English prompts (list of 6 strings) जो realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
     """
 
     for attempt in range(2):
@@ -282,6 +282,10 @@ def fit_to_vertical_9_16(img):
     img = img.convert("RGB")
     w, h = img.size
 
+    # Crop bottom 5% to cleanly remove any AI corner watermark
+    img = img.crop((0, 0, w, int(h * 0.95)))
+    w, h = img.size
+
     bg = img.resize((target_w, target_h), Image.Resampling.LANCZOS).filter(
         ImageFilter.GaussianBlur(radius=22)
     )
@@ -300,44 +304,22 @@ def fit_to_vertical_9_16(img):
     return canvas
 
 
-def fetch_wikimedia_devotional_images(deity_keyword, count=4):
-    # Direct Wikipedia article image API + Wikimedia Commons search for guaranteed HD Hindu art
-    wiki_titles = {
-        "Krishna": "Krishna|Radha Krishna|Vrindavan|Bhagavad Gita|Banke Bihari Temple",
-        "Shiva": "Shiva|Kedarnath Temple|Nataraja|Ganga Aarti|Kashi Vishwanath Temple",
-        "Hanuman": "Hanuman|Sankat Mochan Hanuman Temple|Rama|Ayodhya",
-        "Durga": "Durga|Vaishno Devi|Kali|Kamakhya Temple",
-        "Hindu temple": "Hindu temple|Meenakshi Temple|Golden Temple|Varanasi",
-    }
-    titles_str = wiki_titles.get(deity_keyword, "Krishna|Shiva|Hanuman|Hindu temple")
+def fetch_wikimedia_devotional_images(deity_keyword, count=6):
+    # Direct 800px JPG thumbnail API from Wikimedia Commons (fast, high-res & never 403)
+    search_queries = [
+        f"{deity_keyword} Hindu",
+        "Krishna Radha painting",
+        "Shiva Parvati Hindu art",
+        "Hanuman Hindu art",
+        "Hindu temple India",
+        "Ganga Aarti Varanasi",
+    ]
     headers = {
-        "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot)"
+        "User-Agent": "Mozilla/5.0 (compatible; DivyaBhaktiBot/1.0; +https://github.com/abhaygkp)"
     }
     urls = []
-
-    try:
-        r = requests.get(
-            "https://en.wikipedia.org/w/api.php",
-            params={
-                "action": "query",
-                "format": "json",
-                "titles": titles_str,
-                "prop": "pageimages",
-                "piprop": "original",
-            },
-            headers=headers,
-            timeout=12,
-        ).json()
-        for p in r.get("query", {}).get("pages", {}).values():
-            orig = p.get("original", {}).get("source", "")
-            if orig.lower().endswith((".jpg", ".jpeg", ".png")) and orig not in urls:
-                urls.append(orig)
-    except Exception as e:
-        print("Wikipedia pageimages warning:", e, flush=True)
-
-    # Also search Wikimedia Commons for extra temple/diya images
-    for q in [f"{deity_keyword} Hindu", "Hindu temple diya", "Ganga Aarti Varanasi"]:
-        if len(urls) >= 8:
+    for q in search_queries:
+        if len(urls) >= count + 4:
             break
         try:
             r = requests.get(
@@ -346,28 +328,25 @@ def fetch_wikimedia_devotional_images(deity_keyword, count=4):
                     "action": "query",
                     "format": "json",
                     "generator": "search",
-                    "gsrsearch": q,
+                    "gsrsearch": f"filetype:bitmap {q}",
                     "gsrnamespace": 6,
-                    "gsrlimit": 10,
+                    "gsrlimit": 6,
                     "prop": "imageinfo",
-                    "iiprop": "url|size",
+                    "iiprop": "url",
+                    "iiurlwidth": 800,
                 },
                 headers=headers,
                 timeout=12,
             ).json()
             for p in r.get("query", {}).get("pages", {}).values():
                 info = p.get("imageinfo", [{}])[0]
-                u = info.get("url", "")
-                if (
-                    u.lower().endswith((".jpg", ".jpeg", ".png"))
-                    and info.get("width", 0) >= 500
-                    and u not in urls
-                ):
-                    urls.append(u)
+                thumb = info.get("thumburl") or info.get("url", "")
+                if thumb and thumb.lower().endswith((".jpg", ".jpeg", ".png")) and thumb not in urls:
+                    urls.append(thumb)
         except Exception as e:
-            print("Commons search warning:", e, flush=True)
+            print("Wikimedia fetch warning:", e, flush=True)
 
-    print(f"Found {len(urls)} real devotional image URLs.", flush=True)
+    print(f"Fetched {len(urls)} verified HD devotional URLs.", flush=True)
     random.shuffle(urls)
     return urls
 
@@ -426,16 +405,18 @@ def add_hindi_overlay(img, sentence_text, page_title="दिव्य भक्�
 
 def generate_images(prompts, script_text, deity_keyword="Krishna"):
     headers = {
-        "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot)"
+        "User-Agent": "Mozilla/5.0 (compatible; DivyaBhaktiBot/1.0; +https://github.com/abhaygkp)"
     }
-    wiki_urls = fetch_wikimedia_devotional_images(deity_keyword, count=4)
     sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
+    num_scenes = max(4, min(len(sentences), 7))
+    wiki_urls = fetch_wikimedia_devotional_images(deity_keyword, count=num_scenes)
     image_files = []
 
-    for i, p in enumerate(prompts[:4]):
+    for i in range(num_scenes):
         filename = f"scene_{i}.jpg"
+        prompt_text = prompts[i % len(prompts)]
         full_prompt = (
-            f"{p}, vertical portrait 9:16, realistic divine Hindu devotional art, "
+            f"{prompt_text}, vertical portrait 9:16, realistic divine Hindu devotional art, "
             "warm golden spiritual lighting, cinematic 8k, no text, no watermark"
         )
         base_img = None
@@ -447,30 +428,31 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
                 f"https://image.pollinations.ai/prompt/{encoded_prompt}"
                 f"?width=720&height=1280&model=flux&seed={seed}&nologo=true"
             )
-            r = requests.get(url, headers=headers, timeout=15)
+            r = requests.get(url, headers=headers, timeout=18)
             if r.status_code == 200 and len(r.content) > 8000:
                 raw = Image.open(io.BytesIO(r.content))
                 base_img = fit_to_vertical_9_16(raw)
-                print(f"Image {i+1} generated via Pollinations AI.", flush=True)
+                print(f"Scene {i+1}/{num_scenes} generated via Pollinations AI.", flush=True)
+                time.sleep(2)
         except Exception as e:
-            print(f"Pollinations skipped for Image {i+1}: {e}", flush=True)
+            print(f"Pollinations skipped for Scene {i+1}: {e}", flush=True)
 
         if base_img is None and wiki_urls:
             while wiki_urls:
                 w_url = wiki_urls.pop(0)
                 try:
                     r = requests.get(w_url, headers=headers, timeout=15)
-                    if r.status_code == 200 and len(r.content) > 10000:
+                    if r.status_code == 200 and len(r.content) > 8000:
                         raw = Image.open(io.BytesIO(r.content))
                         base_img = fit_to_vertical_9_16(raw)
-                        print(f"Image {i+1} loaded from real devotional gallery.", flush=True)
+                        print(f"Scene {i+1}/{num_scenes} loaded from real devotional gallery.", flush=True)
                         break
                 except Exception as e:
-                    print(f"Image download retry: {e}", flush=True)
+                    print(f"Gallery download retry: {e}", flush=True)
 
         if base_img is None:
-            print(f"Using fallback gradient for Image {i+1}.", flush=True)
-            base_img = Image.new("RGB", (720, 1280), (45, 18, 8))
+            print(f"Using warm temple gold gradient for Scene {i+1}.", flush=True)
+            base_img = Image.new("RGB", (720, 1280), (65, 25, 10))
 
         scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
         final_img = add_hindi_overlay(base_img, scene_quote)
