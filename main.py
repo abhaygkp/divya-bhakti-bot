@@ -130,11 +130,11 @@ def generate_content():
     7. "image_prompts": 4 detailed English prompts (list of 4 strings) जो realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
     """
 
-    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+    for attempt in range(2):
         try:
-            print(f"Generating SEO content with {model_name}...", flush=True)
+            print(f"Generating SEO content with gemini-3.8-flash (attempt {attempt + 1})...", flush=True)
             response = client.models.generate_content(
-                model=model_name,
+                model="gemini-3.8-flash",
                 contents=prompt,
             )
             raw_text = response.text.strip()
@@ -148,7 +148,8 @@ def generate_content():
             data["caption"] = format_full_seo_caption(data)
             return data
         except Exception as e:
-            print(f"Gemini skipped ({model_name}): {e}", flush=True)
+            print(f"Gemini skipped (attempt {attempt + 1}): {e}", flush=True)
+            time.sleep(2)
 
     print("Using built-in SEO Hindi bhakti script...", flush=True)
     fallback = random.choice(FALLBACK_SCRIPTS).copy()
@@ -300,54 +301,73 @@ def fit_to_vertical_9_16(img):
 
 
 def fetch_wikimedia_devotional_images(deity_keyword, count=4):
-    queries = [
-        f"{deity_keyword} Hindu temple painting",
-        "Hindu temple diya aarti India",
-        "Varanasi Ganga Aarti temple",
-        "Lord Krishna Shiva Hindu art",
-    ]
+    # Direct Wikipedia article image API + Wikimedia Commons search for guaranteed HD Hindu art
+    wiki_titles = {
+        "Krishna": "Krishna|Radha Krishna|Vrindavan|Bhagavad Gita|Banke Bihari Temple",
+        "Shiva": "Shiva|Kedarnath Temple|Nataraja|Ganga Aarti|Kashi Vishwanath Temple",
+        "Hanuman": "Hanuman|Sankat Mochan Hanuman Temple|Rama|Ayodhya",
+        "Durga": "Durga|Vaishno Devi|Kali|Kamakhya Temple",
+        "Hindu temple": "Hindu temple|Meenakshi Temple|Golden Temple|Varanasi",
+    }
+    titles_str = wiki_titles.get(deity_keyword, "Krishna|Shiva|Hanuman|Hindu temple")
     headers = {
-        "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot; contact@example.com)"
+        "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot)"
     }
     urls = []
-    for q in queries:
-        try:
-            params = {
+
+    try:
+        r = requests.get(
+            "https://en.wikipedia.org/w/api.php",
+            params={
                 "action": "query",
                 "format": "json",
-                "generator": "search",
-                "gsrsearch": f"filetype:bitmap {q}",
-                "gsrnamespace": 6,
-                "gsrlimit": 8,
-                "prop": "imageinfo",
-                "iiprop": "url|size",
-            }
+                "titles": titles_str,
+                "prop": "pageimages",
+                "piprop": "original",
+            },
+            headers=headers,
+            timeout=12,
+        ).json()
+        for p in r.get("query", {}).get("pages", {}).values():
+            orig = p.get("original", {}).get("source", "")
+            if orig.lower().endswith((".jpg", ".jpeg", ".png")) and orig not in urls:
+                urls.append(orig)
+    except Exception as e:
+        print("Wikipedia pageimages warning:", e, flush=True)
+
+    # Also search Wikimedia Commons for extra temple/diya images
+    for q in [f"{deity_keyword} Hindu", "Hindu temple diya", "Ganga Aarti Varanasi"]:
+        if len(urls) >= 8:
+            break
+        try:
             r = requests.get(
                 "https://commons.wikimedia.org/w/api.php",
-                params=params,
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "generator": "search",
+                    "gsrsearch": q,
+                    "gsrnamespace": 6,
+                    "gsrlimit": 10,
+                    "prop": "imageinfo",
+                    "iiprop": "url|size",
+                },
                 headers=headers,
                 timeout=12,
             ).json()
-            pages = r.get("query", {}).get("pages", {}).values()
-            for p in pages:
+            for p in r.get("query", {}).get("pages", {}).values():
                 info = p.get("imageinfo", [{}])[0]
                 u = info.get("url", "")
-                w = info.get("width", 0)
-                h = info.get("height", 0)
                 if (
                     u.lower().endswith((".jpg", ".jpeg", ".png"))
-                    and w >= 600
-                    and h >= 500
+                    and info.get("width", 0) >= 500
                     and u not in urls
                 ):
                     urls.append(u)
-                    if len(urls) >= count * 2:
-                        break
         except Exception as e:
-            print("Wikimedia search warning:", e, flush=True)
-        if len(urls) >= count * 2:
-            break
+            print("Commons search warning:", e, flush=True)
 
+    print(f"Found {len(urls)} real devotional image URLs.", flush=True)
     random.shuffle(urls)
     return urls
 
@@ -427,7 +447,7 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
                 f"https://image.pollinations.ai/prompt/{encoded_prompt}"
                 f"?width=720&height=1280&model=flux&seed={seed}&nologo=true"
             )
-            r = requests.get(url, headers=headers, timeout=18)
+            r = requests.get(url, headers=headers, timeout=15)
             if r.status_code == 200 and len(r.content) > 8000:
                 raw = Image.open(io.BytesIO(r.content))
                 base_img = fit_to_vertical_9_16(raw)
@@ -443,10 +463,10 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
                     if r.status_code == 200 and len(r.content) > 10000:
                         raw = Image.open(io.BytesIO(r.content))
                         base_img = fit_to_vertical_9_16(raw)
-                        print(f"Image {i+1} loaded from real Wikimedia devotional gallery.", flush=True)
+                        print(f"Image {i+1} loaded from real devotional gallery.", flush=True)
                         break
                 except Exception as e:
-                    print(f"Wikimedia download retry: {e}", flush=True)
+                    print(f"Image download retry: {e}", flush=True)
 
         if base_img is None:
             print(f"Using fallback gradient for Image {i+1}.", flush=True)
