@@ -15,6 +15,7 @@ if not hasattr(Image, "ANTIALIAS"):
 
 import requests
 from google import genai
+from huggingface_hub import InferenceClient
 import edge_tts
 from moviepy.editor import (
     VideoFileClip,
@@ -143,7 +144,7 @@ def generate_content():
     7. "image_prompts": 7 detailed English prompts (list of 7 strings) जो scenic Indian temple architecture, glowing diyas, sacred lotus, Himalayan sunrise, Ganga aarti, flute & peacock feather, aur divine spiritual atmosphere (vertical 9:16, no human faces, no text) दिखाएं।
     """
 
-    for model_name in ["gemini-2.5-flash", "gemini-2.5-flash-lite"]:
+    for model_name in ["gemini-2.5-flash", "gemini-3.5-flash-lite"]:
         try:
             print(f"Generating SEO content with {model_name}...", flush=True)
             response = client.models.generate_content(
@@ -332,44 +333,33 @@ def generate_image_with_huggingface(prompt_text, out_jpg):
     if not HF_TOKEN:
         raise RuntimeError("HF_TOKEN secret missing! Add HF_TOKEN in GitHub Secrets.")
 
-    headers = {
-        "Authorization": f"Bearer {HF_TOKEN}",
-        "Content-Type": "application/json",
-    }
     full_prompt = (
         f"{prompt_text}, vertical 9:16 portrait aspect ratio, realistic Indian devotional photography "
         "and divine Hindu spiritual artwork, warm golden lighting, ultra detailed 8k, no text, no watermark"
     )
     hf_models = [
-        "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
-        "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0",
+        "black-forest-labs/FLUX.1-schnell",
+        "stabilityai/stable-diffusion-xl-base-1.0",
+        "ByteDance/SDXL-Lightning",
     ]
 
-    for model_url in hf_models:
-        for attempt in range(2):
-            try:
-                r = requests.post(
-                    model_url,
-                    headers=headers,
-                    json={
-                        "inputs": full_prompt,
-                        "parameters": {"width": 720, "height": 1280},
-                    },
-                    timeout=60,
-                )
-                if r.status_code == 200 and len(r.content) > 10000:
-                    img = Image.open(io.BytesIO(r.content)).convert("RGB").resize((720, 1280), Image.Resampling.LANCZOS)
-                    img.save(out_jpg, "JPEG", quality=93)
-                    return True
-                elif r.status_code == 503:
-                    # Model warming up on HF
-                    time.sleep(8)
-                else:
-                    print(f"HF HTTP {r.status_code}: {r.text[:120]}", flush=True)
-                    break
-            except Exception as e:
-                print(f"HF request retry: {e}", flush=True)
-                time.sleep(3)
+    for model_id in hf_models:
+        try:
+            client = InferenceClient(provider="auto", api_key=HF_TOKEN)
+            img = client.text_to_image(
+                full_prompt,
+                model=model_id,
+                width=720,
+                height=1280,
+            )
+            if img is not None:
+                img = img.convert("RGB").resize((720, 1280), Image.Resampling.LANCZOS)
+                img.save(out_jpg, "JPEG", quality=93)
+                print(f"Generated AI image via {model_id}.", flush=True)
+                return True
+        except Exception as e:
+            print(f"HF {model_id} skipped: {e}", flush=True)
+            time.sleep(2)
 
     return False
 
@@ -423,17 +413,16 @@ def generate_hf_video_scenes(prompts, script_text, total_audio_duration):
         mp4_path = f"scene_clip_{i}.mp4"
 
         prompt_text = prompts[i % len(prompts)]
-        print(f"Generating fresh AI image {i+1}/{num_scenes} via Hugging Face FLUX...", flush=True)
+        print(f"Generating fresh AI image {i+1}/{num_scenes} via Hugging Face...", flush=True)
         ok = generate_image_with_huggingface(prompt_text, bg_path)
 
         if ok:
             last_good_bg = bg_path
-            print(f"Scene {i+1}/{num_scenes} AI image ready!", flush=True)
             time.sleep(1.5)
         elif last_good_bg and os.path.exists(last_good_bg):
             Image.open(last_good_bg).save(bg_path, "JPEG", quality=93)
         else:
-            raise RuntimeError("Hugging Face did not return an image—verify HF_TOKEN in GitHub Secrets.")
+            raise RuntimeError("Hugging Face did not return an image—check HF_TOKEN permissions (Inference Providers).")
 
         scene_quote = caption_chunks[i] if i < len(caption_chunks) else caption_chunks[-1]
         create_caption_overlay_png(scene_quote, out_png=ov_path)
