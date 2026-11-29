@@ -48,12 +48,12 @@ FALLBACK_SCRIPTS = [
         "seo_tags": "Shri Krishna Suvichar, Bhagavad Gita Quotes in Hindi, Radhe Radhe Status, Morning Bhakti Video, Krishna Vani, Sanatan Dharma, Hindi Motivational Video, Divya Bhakti Sansar",
         "hashtags": "#ShriKrishna #BhagavadGita #RadheRadhe #KrishnaVani #BhaktiReels #Suvichar #SanatanDharma #SpiritualIndia #MorningMotivation #DivyaBhaktiSansar",
         "image_prompts": [
-            "Lord Krishna playing divine flute under glowing kadamba tree at golden sunrise, realistic Indian devotional painting",
+            "Sacred golden peacock feather and wooden flute resting on lotus petals in divine morning sunlight, realistic 8k",
             "Sacred Bhagavad Gita open with glowing golden divine light rays and lotus flowers, cinematic 8k",
             "Ancient Vrindavan temple on Yamuna river bank with glowing diyas at twilight, realistic photography",
-            "Radiant Lord Krishna peacock feather and golden lotus in divine aura, ultra detailed",
             "Glowing golden brass oil lamps diyas arranged in Indian temple courtyard at dusk, realistic photo",
-            "Divine golden sunbeams shining over sacred river Ganga at Varanasi ghats in morning, realistic"
+            "Divine golden sunbeams shining over sacred river Ganga at Varanasi ghats in morning, realistic",
+            "Sacred temple bells and marigold flower garlands glowing in warm sunrise light, realistic photography"
         ],
     },
     {
@@ -64,12 +64,12 @@ FALLBACK_SCRIPTS = [
         "seo_tags": "Har Har Mahadev Status, Lord Shiva Bhakti Video, Bholenath Suvichar, Kedarnath Darshan, Shiv Shakti Quotes, Morning Bhakti Sandesh, Sanatan Dharma, Divya Bhakti Sansar",
         "hashtags": "#HarHarMahadev #Mahadev #Bholenath #ShivShakti #OmNamahShivaya #BhaktiReels #Suvichar #SanatanDharma #ViralBhakti #DivyaBhaktiSansar",
         "image_prompts": [
-            "Majestic Lord Shiva meditating in serene snow-capped Himalayas with crescent moon and Ganga, cinematic 8k",
-            "Sacred ancient Kedarnath temple in Himalayas bathed in golden morning sunbeams, realistic photo",
+            "Sacred ancient Kedarnath temple in snow-capped Himalayas bathed in golden morning sunbeams, realistic photo",
             "Sacred Shivling adorned with bilva leaves, rudraksha and glowing brass diyas in temple, realistic",
             "Evening Ganga Aarti at Varanasi ghats with glowing fire lamps and spiritual atmosphere, realistic",
             "Snow covered Mount Kailash glowing in golden sunrise light, serene spiritual landscape, 8k",
-            "Traditional Indian temple bells and glowing oil lamps in ancient stone mandir, warm light"
+            "Traditional Indian temple bells and glowing oil lamps in ancient stone mandir, warm light",
+            "Sacred trishul and damru silhouette against golden Himalayan sunrise clouds, cinematic 8k"
         ],
     },
     {
@@ -80,7 +80,7 @@ FALLBACK_SCRIPTS = [
         "seo_tags": "Jai Hanuman Status, Bajrangbali Bhakti Video, Hanuman Chalisa Benefits, Jai Shri Ram Quotes, Sankat Mochan Hanuman, Morning Devotional Video, Divya Bhakti Sansar",
         "hashtags": "#JaiHanuman #Bajrangbali #JaiShriRam #SankatMochan #HanumanChalisa #BhaktiReels #Suvichar #SanatanDharma #SpiritualVibes #DivyaBhaktiSansar",
         "image_prompts": [
-            "Divine Lord Hanuman in devotion with glowing golden aura and sacred gada at sunrise, realistic art",
+            "Golden sacred gada mace resting near glowing oil lamps in ancient Indian temple at sunrise, realistic art",
             "Ancient Hindu temple illuminated with hundreds of glowing oil diyas at dusk, realistic photography",
             "Sacred saffron temple flag fluttering against golden sunrise clouds, cinematic 8k",
             "Glowing golden diya and marigold flowers on ancient temple steps, warm spiritual light",
@@ -145,7 +145,7 @@ def generate_content():
     4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
     5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
     6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
-    7. "image_prompts": 6 detailed English prompts (list of 6 strings) जो realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
+    7. "image_prompts": 6 detailed English prompts (list of 6 strings) जो scenic Hindu temple architecture, glowing diyas, sacred lotus, Himalayan sunrise, Ganga aarti, aur divine spiritual atmosphere (vertical 9:16, no human faces, no text) दिखाएं।
     """
 
     for attempt in range(2):
@@ -366,35 +366,51 @@ def create_rich_temple_aura_art(scene_idx=0):
 
 
 def get_verified_devotional_gallery(deity_keyword):
+    # Direct Wikimedia Commons raw file URLs (avoids /thumb/ rate-limits)
     verified_gallery = {
         "Shiva": [
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Kedarnath_Temple_in_Rainy_season.jpg/800px-Kedarnath_Temple_in_Rainy_season.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/800px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Kedarnath_Temple_2014.jpg/800px-Kedarnath_Temple_2014.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Mount_Kailash_north.jpg/800px-Mount_Kailash_north.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/800px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/800px-Diya_deepavali.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/3/30/Kedarnath_Temple_in_Rainy_season.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/5/56/Kedarnath_Temple_2014.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/a/a3/Mount_Kailash_north.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/1/1d/Diya_deepavali.jpg",
         ],
         "Krishna": [
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg/800px-Prem_Mandir%2C_Vrindavan%2C_India.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Krishna_and_Radha_in_a_Pavilion.jpg/800px-Krishna_and_Radha_in_a_Pavilion.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/800px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/800px-Diya_deepavali.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg/800px-Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/800px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/4/4e/Krishna_and_Radha_in_a_Pavilion.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/1/1d/Diya_deepavali.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/9/9a/Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
         ],
         "Hanuman": [
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/800px-Diya_deepavali.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/800px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/800px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg/800px-Prem_Mandir%2C_Vrindavan%2C_India.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Kedarnath_Temple_in_Rainy_season.jpg/800px-Kedarnath_Temple_in_Rainy_season.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Mount_Kailash_north.jpg/800px-Mount_Kailash_north.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/1/1d/Diya_deepavali.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/3/30/Kedarnath_Temple_in_Rainy_season.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/a/a3/Mount_Kailash_north.jpg",
         ],
     }
     pool = verified_gallery.get(deity_keyword, verified_gallery["Krishna"]).copy()
     random.shuffle(pool)
     return pool
+
+
+def split_into_short_captions(script_text):
+    # Split long sentences into clean 2-3 line chunks so text never gets truncated
+    raw_sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
+    chunks = []
+    for sent in raw_sentences:
+        words = sent.split()
+        if len(words) <= 13:
+            chunks.append(sent)
+        else:
+            mid = len(words) // 2
+            chunks.append(" ".join(words[:mid]))
+            chunks.append(" ".join(words[mid:]))
+    return chunks
 
 
 def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", page_title="दिव्य भक्ति संसार"):
@@ -406,7 +422,7 @@ def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", pag
     draw.rounded_rectangle(
         [(w // 2 - 190, 55), (w // 2 + 190, 110)],
         radius=25,
-        fill=(20, 12, 5, 195),
+        fill=(20, 12, 5, 200),
         outline=(255, 205, 85, 240),
         width=2,
     )
@@ -420,22 +436,22 @@ def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", pag
     )
 
     if sentence_text:
-        body_font = get_hindi_font(36)
-        wrapped = textwrap.fill(sentence_text.strip(), width=26)
-        lines = wrapped.split("\n")[:4]
-        line_h = 50
-        box_h = len(lines) * line_h + 50
-        y_top = h - box_h - 140
+        body_font = get_hindi_font(34)
+        wrapped = textwrap.fill(sentence_text.strip(), width=28)
+        lines = wrapped.split("\n")
+        line_h = 48
+        box_h = len(lines) * line_h + 44
+        y_top = h - box_h - 135
 
         draw.rounded_rectangle(
-            [(40, y_top), (w - 40, y_top + box_h)],
-            radius=28,
-            fill=(15, 10, 5, 205),
+            [(36, y_top), (w - 36, y_top + box_h)],
+            radius=26,
+            fill=(15, 10, 5, 215),
             outline=(255, 200, 80, 235),
             width=2,
         )
 
-        curr_y = y_top + 25
+        curr_y = y_top + 22
         for line in lines:
             bbox = draw.textbbox((0, 0), line, font=body_font)
             lw = bbox[2] - bbox[0]
@@ -452,7 +468,6 @@ def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", pag
 
 
 def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, scene_idx, out_mp4):
-    # Render true smooth camera zoom-in / zoom-out motion with static crisp Hindi caption overlay
     fps = 24
     total_frames = max(24, int(math.ceil(duration_sec * fps)))
     if scene_idx % 2 == 0:
@@ -488,9 +503,9 @@ def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, sc
 
 
 def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deity_keyword="Krishna"):
-    sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
-    num_scenes = max(4, min(len(sentences), 7))
-    scene_duration = (total_audio_duration + 0.6) / num_scenes
+    caption_chunks = split_into_short_captions(script_text)
+    num_scenes = max(4, min(len(caption_chunks), 8))
+    scene_duration = (total_audio_duration + 0.5) / num_scenes
     gallery_urls = get_verified_devotional_gallery(deity_keyword)
     clip_files = []
 
@@ -501,8 +516,9 @@ def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deit
 
         prompt_text = prompts[i % len(prompts)]
         full_prompt = (
-            f"{prompt_text}, vertical portrait 9:16, realistic divine Hindu devotional art, "
-            "warm golden spiritual lighting, cinematic 8k, no text, no watermark"
+            f"{prompt_text}, scenic Hindu temple architecture, glowing diyas, sacred lotus, "
+            "golden sunrise rays, divine spiritual atmosphere, vertical portrait 9:16, cinematic 8k, "
+            "no deformed faces, no text, no watermark"
         )
         base_img = None
 
@@ -525,17 +541,19 @@ def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deit
                 print(f"Pollinations retry for Scene {i+1}: {e}", flush=True)
                 time.sleep(3)
 
-        # 2. Verified HD Temple & Devotional Gallery fallback (official Wikimedia bot User-Agent)
+        # 2. Verified HD Temple & Devotional Gallery fallback (direct raw Wikimedia files)
         if base_img is None and gallery_urls:
             while gallery_urls:
                 g_url = gallery_urls.pop(0)
                 try:
-                    r = requests.get(g_url, headers=WIKIMEDIA_BOT_HEADERS, timeout=15)
+                    r = requests.get(g_url, headers=WIKIMEDIA_BOT_HEADERS, timeout=20)
                     if r.status_code == 200 and len(r.content) > 10000:
                         raw = Image.open(io.BytesIO(r.content))
                         base_img = fit_to_vertical_9_16(raw)
                         print(f"Scene {i+1}/{num_scenes} loaded from verified HD temple gallery.", flush=True)
                         break
+                    else:
+                        print(f"Gallery HTTP {r.status_code} for {g_url[:50]}", flush=True)
                 except Exception as e:
                     print(f"Gallery download retry: {e}", flush=True)
 
@@ -546,7 +564,7 @@ def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deit
 
         base_img.save(bg_path, "JPEG", quality=93)
 
-        scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
+        scene_quote = caption_chunks[i] if i < len(caption_chunks) else caption_chunks[-1]
         create_caption_overlay_png(scene_quote, out_png=ov_path)
 
         animate_scene_to_moving_clip(bg_path, ov_path, scene_duration, i, mp4_path)
@@ -558,14 +576,10 @@ def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deit
 
 def build_final_video(clip_files, audio_file="voice.mp3", output_video="final_bhakti_reel.mp4"):
     audio = AudioFileClip(audio_file)
-    video_clips = []
-    for idx, mp4_path in enumerate(clip_files):
-        vclip = VideoFileClip(mp4_path)
-        if idx > 0:
-            vclip = vclip.crossfadein(0.35)
-        video_clips.append(vclip)
+    video_clips = [VideoFileClip(mp4_path) for mp4_path in clip_files]
 
-    final_clip = concatenate_videoclips(video_clips, method="compose", padding=-0.35)
+    # Clean cut concatenation so caption boxes never overlap during transitions
+    final_clip = concatenate_videoclips(video_clips, method="compose")
     final_clip = final_clip.set_audio(audio)
     final_clip.write_videofile(
         output_video,
@@ -651,10 +665,11 @@ if __name__ == "__main__":
     print("4. Final moving video render ho rahi hai...", flush=True)
     video_file = build_final_video(scene_clips)
 
+    # Testing mode: Facebook upload abhi band rakha gaya hai
     # print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...", flush=True)
     # post_to_facebook(
-      #  video_file,
-       # data.get("title", "दिव्य भक्ति संदेश"),
-        # data["caption"],
+    #     video_file,
+    #     data.get("title", "दिव्य भक्ति संदेश"),
+    #     data["caption"],
     # )
-    print("Done! Video successfully posted with full SEO.", flush=True)
+    print("Done! Preview video ready in GitHub Artifacts.", flush=True)
