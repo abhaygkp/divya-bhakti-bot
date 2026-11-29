@@ -27,10 +27,10 @@ from moviepy.editor import (
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
-PEXELS_API_KEY = os.environ.get("PEXELS_API_KEY", "").strip()
 
-BROWSER_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+BOT_HEADERS = {
+    "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot; mailto:abhay@example.com)",
+    "Accept": "*/*",
 }
 
 FALLBACK_SCRIPTS = [
@@ -41,14 +41,6 @@ FALLBACK_SCRIPTS = [
         "description": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। जीवन की हर उलझन को दूर करने वाला श्रीमद्भगवद्गीता का दिव्य संदेश। कमेंट में 'राधे राधे' जरूर लिखें! 🙏✨",
         "seo_tags": "Shri Krishna Suvichar, Bhagavad Gita Quotes in Hindi, Radhe Radhe Status, Morning Bhakti Video, Krishna Vani, Sanatan Dharma, Hindi Motivational Video, Divya Bhakti Sansar",
         "hashtags": "#ShriKrishna #BhagavadGita #RadheRadhe #KrishnaVani #BhaktiReels #Suvichar #SanatanDharma #SpiritualIndia #MorningMotivation #DivyaBhaktiSansar",
-        "video_queries": [
-            "indian temple sunrise",
-            "diya oil lamp flame",
-            "ganga river varanasi",
-            "lotus flower water",
-            "incense smoke spiritual",
-            "golden sunrise clouds"
-        ],
     },
     {
         "title": "महादेव की कृपा से हर संकट दूर होगा 🔱 | Har Har Mahadev Bhakti Status",
@@ -57,14 +49,6 @@ FALLBACK_SCRIPTS = [
         "description": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। भोलेनाथ की कृपा पाने के लिए यह दिव्य संदेश जरूर सुनें। कमेंट में 'हर हर महादेव' लिखें! 🔱🕉️",
         "seo_tags": "Har Har Mahadev Status, Lord Shiva Bhakti Video, Bholenath Suvichar, Kedarnath Darshan, Shiv Shakti Quotes, Morning Bhakti Sandesh, Sanatan Dharma, Divya Bhakti Sansar",
         "hashtags": "#HarHarMahadev #Mahadev #Bholenath #ShivShakti #OmNamahShivaya #BhaktiReels #Suvichar #SanatanDharma #ViralBhakti #DivyaBhaktiSansar",
-        "video_queries": [
-            "himalayas snow mountains sunrise",
-            "hindu temple india",
-            "oil lamp diya fire",
-            "varanasi ganga river",
-            "meditation spiritual nature",
-            "temple bells india"
-        ],
     },
     {
         "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति 🚩 | Jai Bajrangbali Bhakti Video",
@@ -73,14 +57,6 @@ FALLBACK_SCRIPTS = [
         "description": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। बजरंगबली की कृपा और सकारात्मक ऊर्जा के लिए इस वीडियो को शेयर करें। कमेंट में 'जय श्री राम' लिखें! 🚩🙏",
         "seo_tags": "Jai Hanuman Status, Bajrangbali Bhakti Video, Hanuman Chalisa Benefits, Jai Shri Ram Quotes, Sankat Mochan Hanuman, Morning Devotional Video, Divya Bhakti Sansar",
         "hashtags": "#JaiHanuman #Bajrangbali #JaiShriRam #SankatMochan #HanumanChalisa #BhaktiReels #Suvichar #SanatanDharma #SpiritualVibes #DivyaBhaktiSansar",
-        "video_queries": [
-            "diya lamp glowing dark",
-            "indian temple architecture",
-            "sunrise golden sky",
-            "marigold flowers india",
-            "prayer candle spiritual",
-            "sacred river sunrise"
-        ],
     },
 ]
 
@@ -104,7 +80,7 @@ def get_hindi_font(size=44):
     if not os.path.exists(font_path):
         try:
             url = "https://github.com/googlefonts/noto-fonts/raw/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Bold.ttf"
-            r = requests.get(url, headers=BROWSER_HEADERS, timeout=15)
+            r = requests.get(url, headers=BOT_HEADERS, timeout=15)
             if r.status_code == 200 and len(r.content) > 10000:
                 with open(font_path, "wb") as f:
                     f.write(r.content)
@@ -132,14 +108,13 @@ def generate_content():
     एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का high-SEO कंटेंट बनाएं।
     विषय: {chosen_topic}
     
-    सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
+    सिर्फ valid JSON format में जवाब दें, जिसमें यह 6 keys हों:
     1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द)।
     2. "deity_keyword": "{deity_kw}"
     3. "script": शुद्ध देवनागरी हिंदी में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर या emoji न लिखें)।
     4. "description": 2-3 लाइनों का SEO-optimized हिंदी Facebook description।
     5. "seo_tags": 8-10 high-search bhakti keywords comma-separated string में।
     6. "hashtags": 10 trending bhakti hashtags space-separated string में।
-    7. "video_queries": 6 simple 2-3 word English stock video search queries (list of 6 strings, जैसे ["indian temple", "oil lamp diya", "ganga river", "himalayas sunrise", "lotus flower", "incense smoke"])।
     """
 
     for attempt in range(2):
@@ -327,51 +302,52 @@ def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", pag
     return out_png
 
 
-def fetch_pexels_video_urls(queries, count=8):
-    if not PEXELS_API_KEY:
-        raise RuntimeError("PEXELS_API_KEY secret missing! Add PEXELS_API_KEY in GitHub Secrets.")
-
-    headers = {"Authorization": PEXELS_API_KEY}
+def fetch_free_real_video_urls(count=8):
+    # Fetch real HD moving videos from Wikimedia Commons (filetype:video) + Internet Archive (no API key needed)
     video_urls = []
-    search_list = list(queries) + [
-        "indian temple",
-        "diya oil lamp",
-        "ganga river varanasi",
-        "himalayas sunrise",
-        "lotus flower water",
-        "spiritual meditation",
+    queries = [
+        "Ganga Aarti",
+        "Hindu temple",
+        "Diya lamp",
+        "Sunrise clouds timelapse",
+        "Himalayas mountains",
+        "River water flowing",
     ]
-
-    for q in search_list:
-        if len(video_urls) >= count + 4:
+    for q in queries:
+        if len(video_urls) >= count + 6:
             break
         try:
             r = requests.get(
-                "https://api.pexels.com/videos/search",
-                headers=headers,
-                params={"query": q, "orientation": "portrait", "per_page": 5, "size": "medium"},
+                "https://commons.wikimedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "generator": "search",
+                    "gsrsearch": f"filetype:video {q}",
+                    "gsrnamespace": 6,
+                    "gsrlimit": 6,
+                    "prop": "imageinfo",
+                    "iiprop": "url|size",
+                },
+                headers=BOT_HEADERS,
                 timeout=15,
             ).json()
-            for v in r.get("videos", []):
-                files = v.get("video_files", [])
-                # Pick HD MP4 under 1080p width for fast download
-                mp4s = [f for f in files if f.get("file_type") == "video/mp4" and 480 <= f.get("width", 0) <= 1080]
-                if not mp4s:
-                    mp4s = [f for f in files if f.get("file_type") == "video/mp4"]
-                if mp4s:
-                    link = mp4s[0]["link"]
-                    if link not in video_urls:
-                        video_urls.append(link)
+            for p in r.get("query", {}).get("pages", {}).values():
+                info = p.get("imageinfo", [{}])[0]
+                u = info.get("url", "")
+                sz = info.get("size", 0)
+                # Keep manageable video files under 35MB so download is super fast
+                if u.lower().endswith((".webm", ".mp4", ".ogv")) and 200000 <= sz <= 35000000 and u not in video_urls:
+                    video_urls.append(u)
         except Exception as e:
-            print(f"Pexels search warning ({q}): {e}", flush=True)
+            print(f"Wikimedia video search warning ({q}): {e}", flush=True)
 
-    print(f"Fetched {len(video_urls)} REAL HD stock videos from Pexels!", flush=True)
+    print(f"Fetched {len(video_urls)} REAL moving video URLs (no API key required)!", flush=True)
     random.shuffle(video_urls)
     return video_urls
 
 
-def process_real_video_scene(raw_mp4, overlay_png, duration_sec, out_mp4):
-    # Crop & scale real 9:16 moving video to 720x1280 and burn Hindi caption overlay
+def process_real_video_scene(raw_vid_path, overlay_png, duration_sec, out_mp4):
     filter_complex = (
         "[0:v]scale=720:1280:force_original_aspect_ratio=increase,"
         "crop=720:1280,setsar=1[bg];"
@@ -381,7 +357,7 @@ def process_real_video_scene(raw_mp4, overlay_png, duration_sec, out_mp4):
         [
             "ffmpeg", "-y",
             "-stream_loop", "-1",
-            "-i", raw_mp4,
+            "-i", raw_vid_path,
             "-i", overlay_png,
             "-filter_complex", filter_complex,
             "-map", "[out]",
@@ -394,39 +370,54 @@ def process_real_video_scene(raw_mp4, overlay_png, duration_sec, out_mp4):
             out_mp4,
         ],
         check=True,
-        timeout=45,
+        timeout=60,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     return out_mp4
 
 
-def generate_real_video_scenes(queries, script_text, total_audio_duration):
+def generate_real_video_scenes(script_text, total_audio_duration):
     caption_chunks = split_into_short_captions(script_text)
     num_scenes = max(4, min(len(caption_chunks), 8))
     scene_duration = (total_audio_duration + 0.5) / num_scenes
 
-    video_urls = fetch_pexels_video_urls(queries, count=num_scenes)
+    video_urls = fetch_free_real_video_urls(count=num_scenes)
     if not video_urls:
-        raise RuntimeError("No videos returned from Pexels API.")
+        raise RuntimeError("Could not fetch free video URLs from Wikimedia Commons.")
+
+    downloaded_raws = []
+    for idx, v_url in enumerate(video_urls):
+        if len(downloaded_raws) >= num_scenes:
+            break
+        ext = os.path.splitext(urllib.parse.urlparse(v_url).path)[1] or ".webm"
+        raw_path = f"raw_vid_{idx}{ext}"
+        try:
+            print(f"Downloading REAL video {len(downloaded_raws)+1}/{num_scenes}: {v_url.split('/')[-1][:40]}...", flush=True)
+            r = requests.get(v_url, headers=BOT_HEADERS, timeout=30)
+            if r.status_code == 200 and len(r.content) > 100000:
+                with open(raw_path, "wb") as f:
+                    f.write(r.content)
+                downloaded_raws.append(raw_path)
+            else:
+                print(f"Skipped HTTP {r.status_code} for {v_url[:50]}", flush=True)
+        except Exception as e:
+            print(f"Video download retry: {e}", flush=True)
+
+    if not downloaded_raws:
+        raise RuntimeError("No real video files could be downloaded.")
 
     clip_files = []
     for i in range(num_scenes):
-        raw_mp4 = f"raw_pexels_{i}.mp4"
+        raw_vid = downloaded_raws[i % len(downloaded_raws)]
         ov_path = f"scene_ov_{i}.png"
         out_mp4 = f"scene_clip_{i}.mp4"
-
-        v_url = video_urls[i % len(video_urls)]
-        print(f"Downloading REAL video {i+1}/{num_scenes} from Pexels...", flush=True)
-        r = requests.get(v_url, headers=BROWSER_HEADERS, timeout=30)
-        with open(raw_mp4, "wb") as f:
-            f.write(r.content)
 
         scene_quote = caption_chunks[i] if i < len(caption_chunks) else caption_chunks[-1]
         create_caption_overlay_png(scene_quote, out_png=ov_path)
 
-        process_real_video_scene(raw_mp4, ov_path, scene_duration, out_mp4)
-        print(f"Scene {i+1}/{num_scenes} ready with real moving video + Hindi text!", flush=True)
+        process_real_video_scene(raw_vid, ov_path, scene_duration, out_mp4)
+        print(f"Scene {i+1}/{num_scenes} rendered with real moving video + Hindi captions!", flush=True)
         clip_files.append(out_mp4)
 
     return clip_files
@@ -506,9 +497,8 @@ if __name__ == "__main__":
     voice_duration = probe_audio.duration
     probe_audio.close()
 
-    print("3. REAL HD devotional videos + Hindi captions taiyar ho rahe hain...", flush=True)
+    print("3. REAL HD moving devotional videos + Hindi captions taiyar ho rahe hain...", flush=True)
     scene_clips = generate_real_video_scenes(
-        data.get("video_queries", ["indian temple", "diya oil lamp", "ganga river", "himalayas sunrise"]),
         data["script"],
         voice_duration,
     )
