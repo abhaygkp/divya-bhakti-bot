@@ -9,7 +9,7 @@ import random
 import textwrap
 import subprocess
 import urllib.parse
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 if not hasattr(Image, "ANTIALIAS"):
     Image.ANTIALIAS = Image.Resampling.LANCZOS
@@ -27,16 +27,10 @@ from moviepy.editor import (
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
 FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
+PEXELS_API_KEY = os.environ.get("PEXELS_API_KEY", "").strip()
 
 BROWSER_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9,hi;q=0.8",
-}
-
-WIKIMEDIA_BOT_HEADERS = {
-    "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot; mailto:abhay@example.com)",
-    "Accept": "image/*,*/*;q=0.8",
 }
 
 FALLBACK_SCRIPTS = [
@@ -47,13 +41,13 @@ FALLBACK_SCRIPTS = [
         "description": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। जीवन की हर उलझन को दूर करने वाला श्रीमद्भगवद्गीता का दिव्य संदेश। कमेंट में 'राधे राधे' जरूर लिखें! 🙏✨",
         "seo_tags": "Shri Krishna Suvichar, Bhagavad Gita Quotes in Hindi, Radhe Radhe Status, Morning Bhakti Video, Krishna Vani, Sanatan Dharma, Hindi Motivational Video, Divya Bhakti Sansar",
         "hashtags": "#ShriKrishna #BhagavadGita #RadheRadhe #KrishnaVani #BhaktiReels #Suvichar #SanatanDharma #SpiritualIndia #MorningMotivation #DivyaBhaktiSansar",
-        "image_prompts": [
-            "Sacred golden peacock feather and wooden flute resting on lotus petals in divine morning sunlight, realistic 8k",
-            "Sacred Bhagavad Gita open with glowing golden divine light rays and lotus flowers, cinematic 8k",
-            "Ancient Vrindavan temple on Yamuna river bank with glowing diyas at twilight, realistic photography",
-            "Glowing golden brass oil lamps diyas arranged in Indian temple courtyard at dusk, realistic photo",
-            "Divine golden sunbeams shining over sacred river Ganga at Varanasi ghats in morning, realistic",
-            "Sacred temple bells and marigold flower garlands glowing in warm sunrise light, realistic photography"
+        "video_queries": [
+            "indian temple sunrise",
+            "diya oil lamp flame",
+            "ganga river varanasi",
+            "lotus flower water",
+            "incense smoke spiritual",
+            "golden sunrise clouds"
         ],
     },
     {
@@ -63,13 +57,13 @@ FALLBACK_SCRIPTS = [
         "description": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। भोलेनाथ की कृपा पाने के लिए यह दिव्य संदेश जरूर सुनें। कमेंट में 'हर हर महादेव' लिखें! 🔱🕉️",
         "seo_tags": "Har Har Mahadev Status, Lord Shiva Bhakti Video, Bholenath Suvichar, Kedarnath Darshan, Shiv Shakti Quotes, Morning Bhakti Sandesh, Sanatan Dharma, Divya Bhakti Sansar",
         "hashtags": "#HarHarMahadev #Mahadev #Bholenath #ShivShakti #OmNamahShivaya #BhaktiReels #Suvichar #SanatanDharma #ViralBhakti #DivyaBhaktiSansar",
-        "image_prompts": [
-            "Sacred ancient Kedarnath temple in snow-capped Himalayas bathed in golden morning sunbeams, realistic photo",
-            "Sacred Shivling adorned with bilva leaves, rudraksha and glowing brass diyas in temple, realistic",
-            "Evening Ganga Aarti at Varanasi ghats with glowing fire lamps and spiritual atmosphere, realistic",
-            "Snow covered Mount Kailash glowing in golden sunrise light, serene spiritual landscape, 8k",
-            "Traditional Indian temple bells and glowing oil lamps in ancient stone mandir, warm light",
-            "Sacred trishul and damru silhouette against golden Himalayan sunrise clouds, cinematic 8k"
+        "video_queries": [
+            "himalayas snow mountains sunrise",
+            "hindu temple india",
+            "oil lamp diya fire",
+            "varanasi ganga river",
+            "meditation spiritual nature",
+            "temple bells india"
         ],
     },
     {
@@ -79,13 +73,13 @@ FALLBACK_SCRIPTS = [
         "description": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। बजरंगबली की कृपा और सकारात्मक ऊर्जा के लिए इस वीडियो को शेयर करें। कमेंट में 'जय श्री राम' लिखें! 🚩🙏",
         "seo_tags": "Jai Hanuman Status, Bajrangbali Bhakti Video, Hanuman Chalisa Benefits, Jai Shri Ram Quotes, Sankat Mochan Hanuman, Morning Devotional Video, Divya Bhakti Sansar",
         "hashtags": "#JaiHanuman #Bajrangbali #JaiShriRam #SankatMochan #HanumanChalisa #BhaktiReels #Suvichar #SanatanDharma #SpiritualVibes #DivyaBhaktiSansar",
-        "image_prompts": [
-            "Golden sacred gada mace resting near glowing oil lamps in ancient Indian temple at sunrise, realistic art",
-            "Ancient Hindu temple illuminated with hundreds of glowing oil diyas at dusk, realistic photography",
-            "Sacred saffron temple flag fluttering against golden sunrise clouds, cinematic 8k",
-            "Glowing golden diya and marigold flowers on ancient temple steps, warm spiritual light",
-            "Majestic sunrise over ancient Indian temple spire with golden rays, peaceful spiritual atmosphere",
-            "Traditional brass diya flame glowing warmly in dark temple sanctum, hyper realistic"
+        "video_queries": [
+            "diya lamp glowing dark",
+            "indian temple architecture",
+            "sunrise golden sky",
+            "marigold flowers india",
+            "prayer candle spiritual",
+            "sacred river sunrise"
         ],
     },
 ]
@@ -139,13 +133,13 @@ def generate_content():
     विषय: {chosen_topic}
     
     सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
-1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द, जैसे 'भगवद गीता का दिव्य उपदेश 🙏 | Shri Krishna Suvichar')।
-2. "deity_keyword": "{deity_kw}"
-3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे, भावपूर्ण वाक्य लिखें और स्वाभाविक विराम के लिए अल्पविराम (,) और पूर्णविराम (।) लगाएं। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
-4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
-5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
-6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
-7. "image_prompts": 6 detailed English prompts (list of 6 strings) जो scenic Hindu temple architecture, glowing diyas, sacred lotus, Himalayan sunrise, Ganga aarti, aur divine spiritual atmosphere (vertical 9:16, no human faces, no text) दिखाएं।
+    1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द)।
+    2. "deity_keyword": "{deity_kw}"
+    3. "script": शुद्ध देवनागरी हिंदी में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर या emoji न लिखें)।
+    4. "description": 2-3 लाइनों का SEO-optimized हिंदी Facebook description।
+    5. "seo_tags": 8-10 high-search bhakti keywords comma-separated string में।
+    6. "hashtags": 10 trending bhakti hashtags space-separated string में।
+    7. "video_queries": 6 simple 2-3 word English stock video search queries (list of 6 strings, जैसे ["indian temple", "oil lamp diya", "ganga river", "himalayas sunrise", "lotus flower", "incense smoke"])।
     """
 
     for attempt in range(2):
@@ -196,24 +190,6 @@ async def try_edge_tts_with_timeout(text, output_file, voice, timeout_sec=25):
     await asyncio.wait_for(_edge_tts_worker(text, output_file, voice), timeout=timeout_sec)
 
 
-def split_text_chunks(text, max_len=170):
-    sentences = re.split(r"(?<=[।.!?])\s+", text.strip())
-    chunks = []
-    current = ""
-    for s in sentences:
-        if not s:
-            continue
-        if len(current) + len(s) + 1 <= max_len:
-            current = (current + " " + s).strip()
-        else:
-            if current:
-                chunks.append(current)
-            current = s[:max_len]
-    if current:
-        chunks.append(current)
-    return chunks
-
-
 def create_ambient_pad(duration_sec, output_file="ambient_bg.mp3"):
     dur = max(15, int(duration_sec) + 2)
     filter_complex = (
@@ -250,19 +226,10 @@ def create_voiceover(text, output_file="voice.mp3"):
                 voice_ready = True
                 break
         except Exception as e:
-            print(f"Edge-TTS {voice} skipped/timed out: {e}", flush=True)
+            print(f"Edge-TTS {voice} skipped: {e}", flush=True)
 
     if not voice_ready:
-        print("Using fast Google Hindi TTS fallback...", flush=True)
-        chunks = split_text_chunks(text, max_len=170)
-        with open(raw_voice, "wb") as out_f:
-            for chunk in chunks:
-                q = urllib.parse.quote(chunk)
-                tts_url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=hi&client=tw-ob"
-                r = requests.get(tts_url, headers=BROWSER_HEADERS, timeout=15)
-                if r.status_code == 200 and len(r.content) > 500:
-                    out_f.write(r.content)
-                time.sleep(0.3)
+        raise RuntimeError("TTS failed to generate audio.")
 
     probe = AudioFileClip(raw_voice)
     dur = probe.duration
@@ -292,125 +259,7 @@ def create_voiceover(text, output_file="voice.mp3"):
     print("Studio warm voice + background audio mixed successfully.", flush=True)
 
 
-def fit_to_vertical_9_16(img):
-    target_w, target_h = 720, 1280
-    img = img.convert("RGB")
-    w, h = img.size
-
-    # Crop bottom 6% to cleanly remove any AI corner watermark
-    img = img.crop((0, 0, w, int(h * 0.94)))
-    w, h = img.size
-
-    bg = img.resize((target_w, target_h), Image.Resampling.LANCZOS).filter(
-        ImageFilter.GaussianBlur(radius=22)
-    )
-    bg_arr = (np.array(bg, dtype=np.float32) * 0.55).astype(np.uint8)
-    canvas = Image.fromarray(bg_arr)
-
-    scale = max(target_w / w, target_h / h)
-    if w / h > 1.1:
-        scale = min((target_w * 1.15) / w, target_h / h)
-
-    new_w, new_h = int(w * scale), int(h * scale)
-    fg = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-    x = (target_w - new_w) // 2
-    y = (target_h - new_h) // 2
-    canvas.paste(fg, (x, y))
-    return canvas
-
-
-def create_rich_temple_aura_art(scene_idx=0):
-    w, h = 720, 1280
-    palettes = [
-        ((135, 38, 12), (255, 175, 45)),
-        ((72, 18, 82), (255, 190, 70)),
-        ((120, 22, 22), (255, 185, 55)),
-        ((24, 52, 84), (255, 205, 85)),
-        ((110, 48, 10), (255, 210, 90)),
-        ((88, 28, 18), (255, 195, 75)),
-    ]
-    c1, c2 = palettes[scene_idx % len(palettes)]
-
-    y_grid, x_grid = np.ogrid[:h, :w]
-    cx, cy = w / 2.0, h * 0.36
-    dist = np.sqrt((x_grid - cx) ** 2 + (y_grid - cy) ** 2)
-    max_dist = np.sqrt(cx ** 2 + (h - cy) ** 2)
-    ratio = np.clip(1.0 - (dist / max_dist) ** 0.75, 0, 1)
-
-    arr = np.zeros((h, w, 3), dtype=np.float32)
-    for ch in range(3):
-        arr[:, :, ch] = c1[ch] * (1 - ratio) + c2[ch] * ratio
-
-    angles = np.arctan2(y_grid - cy, x_grid - cx)
-    rays = (np.sin(angles * 16 + scene_idx) * 0.5 + 0.5) * (ratio ** 1.5) * 38
-    arr = np.clip(arr + rays[:, :, None], 0, 255).astype(np.uint8)
-
-    img = Image.fromarray(arr).convert("RGBA")
-    overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-
-    icx, icy = w // 2, int(h * 0.36)
-    for r in [230, 185, 140, 95]:
-        draw.ellipse(
-            [(icx - r, icy - r), (icx + r, icy + r)],
-            outline=(255, 235, 150, 145),
-            width=3,
-        )
-    for k in range(24):
-        ang = (2 * math.pi * k) / 24
-        px = icx + int(185 * math.cos(ang))
-        py = icy + int(185 * math.sin(ang))
-        draw.ellipse([(px - 28, py - 28), (px + 28, py + 28)], outline=(255, 220, 120, 130), width=2)
-
-    return Image.alpha_composite(img, overlay).convert("RGB")
-
-
-def get_verified_devotional_gallery(deity_keyword):
-    # Live Wikimedia Commons API query using official bot User-Agent (returns 16+ real HD temple/deity URLs)
-    queries = [
-        f"{deity_keyword} Hindu",
-        "Hindu temple India",
-        "Ganga Aarti Varanasi",
-        "Diya lamp Diwali",
-        "Kedarnath temple",
-        "Vrindavan temple",
-    ]
-    urls = []
-    for q in queries:
-        if len(urls) >= 16:
-            break
-        try:
-            r = requests.get(
-                "https://commons.wikimedia.org/w/api.php",
-                params={
-                    "action": "query",
-                    "format": "json",
-                    "generator": "search",
-                    "gsrsearch": f"filetype:bitmap {q}",
-                    "gsrnamespace": 6,
-                    "gsrlimit": 6,
-                    "prop": "imageinfo",
-                    "iiprop": "url|size",
-                },
-                headers=WIKIMEDIA_BOT_HEADERS,
-                timeout=12,
-            ).json()
-            for p in r.get("query", {}).get("pages", {}).values():
-                info = p.get("imageinfo", [{}])[0]
-                u = info.get("url", "")
-                w = info.get("width", 0)
-                if u.lower().endswith((".jpg", ".jpeg", ".png")) and 500 <= w <= 4000 and u not in urls:
-                    urls.append(u)
-        except Exception as e:
-            print("Commons API warning:", e, flush=True)
-
-    print(f"Fetched {len(urls)} live HD devotional images from Wikimedia Commons.", flush=True)
-    random.shuffle(urls)
-    return urls
-
-
 def split_into_short_captions(script_text):
-    # Split long sentences into clean 2-3 line chunks so text never gets truncated
     raw_sentences = [s.strip() for s in re.split(r"(?<=[।.!?])\s+", script_text.strip()) if s.strip()]
     chunks = []
     for sent in raw_sentences:
@@ -478,28 +327,67 @@ def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", pag
     return out_png
 
 
-def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, scene_idx, out_mp4):
-    fps = 24
-    total_frames = max(24, int(math.ceil(duration_sec * fps)))
-    if scene_idx % 2 == 0:
-        zoom_expr = "min(zoom+0.0008,1.14)"
-    else:
-        zoom_expr = "if(eq(on,1),1.13,max(zoom-0.0008,1.0))"
+def fetch_pexels_video_urls(queries, count=8):
+    if not PEXELS_API_KEY:
+        raise RuntimeError("PEXELS_API_KEY secret missing! Add PEXELS_API_KEY in GitHub Secrets.")
 
+    headers = {"Authorization": PEXELS_API_KEY}
+    video_urls = []
+    search_list = list(queries) + [
+        "indian temple",
+        "diya oil lamp",
+        "ganga river varanasi",
+        "himalayas sunrise",
+        "lotus flower water",
+        "spiritual meditation",
+    ]
+
+    for q in search_list:
+        if len(video_urls) >= count + 4:
+            break
+        try:
+            r = requests.get(
+                "https://api.pexels.com/videos/search",
+                headers=headers,
+                params={"query": q, "orientation": "portrait", "per_page": 5, "size": "medium"},
+                timeout=15,
+            ).json()
+            for v in r.get("videos", []):
+                files = v.get("video_files", [])
+                # Pick HD MP4 under 1080p width for fast download
+                mp4s = [f for f in files if f.get("file_type") == "video/mp4" and 480 <= f.get("width", 0) <= 1080]
+                if not mp4s:
+                    mp4s = [f for f in files if f.get("file_type") == "video/mp4"]
+                if mp4s:
+                    link = mp4s[0]["link"]
+                    if link not in video_urls:
+                        video_urls.append(link)
+        except Exception as e:
+            print(f"Pexels search warning ({q}): {e}", flush=True)
+
+    print(f"Fetched {len(video_urls)} REAL HD stock videos from Pexels!", flush=True)
+    random.shuffle(video_urls)
+    return video_urls
+
+
+def process_real_video_scene(raw_mp4, overlay_png, duration_sec, out_mp4):
+    # Crop & scale real 9:16 moving video to 720x1280 and burn Hindi caption overlay
     filter_complex = (
-        f"[0:v]scale=1440:2560,"
-        f"zoompan=z='{zoom_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={total_frames}:s=720x1280:fps={fps}[bg];"
-        f"[bg][1:v]overlay=0:0,format=yuv420p[out]"
+        "[0:v]scale=720:1280:force_original_aspect_ratio=increase,"
+        "crop=720:1280,setsar=1[bg];"
+        "[bg][1:v]overlay=0:0,format=yuv420p[out]"
     )
-
     subprocess.run(
         [
             "ffmpeg", "-y",
-            "-i", bg_jpg_path,
-            "-i", overlay_png_path,
+            "-stream_loop", "-1",
+            "-i", raw_mp4,
+            "-i", overlay_png,
             "-filter_complex", filter_complex,
             "-map", "[out]",
             "-t", f"{duration_sec:.2f}",
+            "-an",
+            "-r", "24",
             "-c:v", "libx264",
             "-preset", "ultrafast",
             "-pix_fmt", "yuv420p",
@@ -513,74 +401,33 @@ def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, sc
     return out_mp4
 
 
-def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deity_keyword="Krishna"):
+def generate_real_video_scenes(queries, script_text, total_audio_duration):
     caption_chunks = split_into_short_captions(script_text)
     num_scenes = max(4, min(len(caption_chunks), 8))
     scene_duration = (total_audio_duration + 0.5) / num_scenes
-    gallery_urls = get_verified_devotional_gallery(deity_keyword)
+
+    video_urls = fetch_pexels_video_urls(queries, count=num_scenes)
+    if not video_urls:
+        raise RuntimeError("No videos returned from Pexels API.")
+
     clip_files = []
-
     for i in range(num_scenes):
-        bg_path = f"scene_bg_{i}.jpg"
+        raw_mp4 = f"raw_pexels_{i}.mp4"
         ov_path = f"scene_ov_{i}.png"
-        mp4_path = f"scene_clip_{i}.mp4"
+        out_mp4 = f"scene_clip_{i}.mp4"
 
-        prompt_text = prompts[i % len(prompts)]
-        full_prompt = (
-            f"{prompt_text}, scenic Hindu temple architecture, glowing diyas, sacred lotus, "
-            "golden sunrise rays, divine spiritual atmosphere, vertical portrait 9:16, cinematic 8k, "
-            "no deformed faces, no text, no watermark"
-        )
-        base_img = None
-
-        # 1. Try Pollinations AI across dual endpoints with 6s cooldown
-        encoded_prompt = urllib.parse.quote(full_prompt)
-        endpoints = [
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=720&height=1280&model=flux&seed={random.randint(1,999999)}&nologo=true",
-            f"https://pollinations.ai/p/{encoded_prompt}?width=720&height=1280&model=turbo&seed={random.randint(1,999999)}&nologo=true",
-        ]
-        for ep in endpoints:
-            try:
-                r = requests.get(ep, headers=BROWSER_HEADERS, timeout=25)
-                if r.status_code == 200 and len(r.content) > 12000:
-                    raw = Image.open(io.BytesIO(r.content))
-                    base_img = fit_to_vertical_9_16(raw)
-                    print(f"Scene {i+1}/{num_scenes} AI visual generated via Pollinations.", flush=True)
-                    time.sleep(6)
-                    break
-            except Exception as e:
-                print(f"Pollinations retry for Scene {i+1}: {e}", flush=True)
-                time.sleep(3)
-
-        # 2. Verified HD Temple & Devotional Gallery fallback (live Wikimedia Commons API)
-        if base_img is None and gallery_urls:
-            while gallery_urls:
-                g_url = gallery_urls.pop(0)
-                try:
-                    r = requests.get(g_url, headers=WIKIMEDIA_BOT_HEADERS, timeout=20)
-                    if r.status_code == 200 and len(r.content) > 10000:
-                        raw = Image.open(io.BytesIO(r.content))
-                        base_img = fit_to_vertical_9_16(raw)
-                        print(f"Scene {i+1}/{num_scenes} loaded from verified HD temple gallery.", flush=True)
-                        break
-                    else:
-                        print(f"Gallery HTTP {r.status_code} for {g_url[:50]}", flush=True)
-                except Exception as e:
-                    print(f"Gallery download retry: {e}", flush=True)
-
-        # 3. Last-resort radiant temple aura
-        if base_img is None:
-            print(f"Rendering radiant temple aura art for Scene {i+1}.", flush=True)
-            base_img = create_rich_temple_aura_art(i)
-
-        base_img.save(bg_path, "JPEG", quality=93)
+        v_url = video_urls[i % len(video_urls)]
+        print(f"Downloading REAL video {i+1}/{num_scenes} from Pexels...", flush=True)
+        r = requests.get(v_url, headers=BROWSER_HEADERS, timeout=30)
+        with open(raw_mp4, "wb") as f:
+            f.write(r.content)
 
         scene_quote = caption_chunks[i] if i < len(caption_chunks) else caption_chunks[-1]
         create_caption_overlay_png(scene_quote, out_png=ov_path)
 
-        animate_scene_to_moving_clip(bg_path, ov_path, scene_duration, i, mp4_path)
-        print(f"Scene {i+1}/{num_scenes} animated into moving video clip.", flush=True)
-        clip_files.append(mp4_path)
+        process_real_video_scene(raw_mp4, ov_path, scene_duration, out_mp4)
+        print(f"Scene {i+1}/{num_scenes} ready with real moving video + Hindi text!", flush=True)
+        clip_files.append(out_mp4)
 
     return clip_files
 
@@ -589,7 +436,6 @@ def build_final_video(clip_files, audio_file="voice.mp3", output_video="final_bh
     audio = AudioFileClip(audio_file)
     video_clips = [VideoFileClip(mp4_path) for mp4_path in clip_files]
 
-    # Clean cut concatenation so caption boxes never overlap during transitions
     final_clip = concatenate_videoclips(video_clips, method="compose")
     final_clip = final_clip.set_audio(audio)
     final_clip.write_videofile(
@@ -616,7 +462,6 @@ def resolve_page_credentials():
     ).json()
 
     if me_res.get("id") == FB_PAGE_ID or "दिव्य भक्ति" in me_res.get("name", ""):
-        print(f"Verified direct Page token for: {me_res.get('name')} ({me_res.get('id')})", flush=True)
         return me_res["id"], FB_ACCESS_TOKEN
 
     accounts_res = requests.get(
@@ -625,10 +470,8 @@ def resolve_page_credentials():
         timeout=20,
     ).json()
 
-    pages = accounts_res.get("data", [])
-    for page in pages:
+    for page in accounts_res.get("data", []):
         if page.get("id") == FB_PAGE_ID or "दिव्य भक्ति" in page.get("name", ""):
-            print(f"Selected Page: {page.get('name')} ({page.get('id')})", flush=True)
             return page["id"], page["access_token"]
 
     raise RuntimeError(f"Could not verify Page {FB_PAGE_ID} from token: {me_res}")
@@ -636,8 +479,6 @@ def resolve_page_credentials():
 
 def post_to_facebook(video_path, title, caption):
     target_page_id, page_token = resolve_page_credentials()
-    print(f"Uploading video to Page ID: {target_page_id}", flush=True)
-
     url = f"https://graph-video.facebook.com/v21.0/{target_page_id}/videos"
     payload = {
         "access_token": page_token,
@@ -665,15 +506,14 @@ if __name__ == "__main__":
     voice_duration = probe_audio.duration
     probe_audio.close()
 
-    print("3. Moving HD devotional video scenes + Hindi captions taiyar ho rahe hain...", flush=True)
-    scene_clips = generate_moving_scene_clips(
-        data["image_prompts"],
+    print("3. REAL HD devotional videos + Hindi captions taiyar ho rahe hain...", flush=True)
+    scene_clips = generate_real_video_scenes(
+        data.get("video_queries", ["indian temple", "diya oil lamp", "ganga river", "himalayas sunrise"]),
         data["script"],
         voice_duration,
-        data.get("deity_keyword", "Krishna"),
     )
 
-    print("4. Final moving video render ho rahi hai...", flush=True)
+    print("4. Final video render ho rahi hai...", flush=True)
     video_file = build_final_video(scene_clips)
 
     # Testing mode: Facebook upload abhi band rakha gaya hai
