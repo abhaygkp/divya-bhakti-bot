@@ -139,13 +139,13 @@ def generate_content():
     विषय: {chosen_topic}
     
     सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
-    1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द, जैसे 'भगवद गीता का दिव्य उपदेश 🙏 | Shri Krishna Suvichar')।
-    2. "deity_keyword": "{deity_kw}"
-    3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे, भावपूर्ण वाक्य लिखें और स्वाभाविक विराम के लिए अल्पविराम (,) और पूर्णविराम (।) लगाएं। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
-    4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
-    5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
-    6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
-    7. "image_prompts": 6 detailed English prompts (list of 6 strings) जो scenic Hindu temple architecture, glowing diyas, sacred lotus, Himalayan sunrise, Ganga aarti, aur divine spiritual atmosphere (vertical 9:16, no human faces, no text) दिखाएं।
+1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द, जैसे 'भगवद गीता का दिव्य उपदेश 🙏 | Shri Krishna Suvichar')।
+2. "deity_keyword": "{deity_kw}"
+3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे, भावपूर्ण वाक्य लिखें और स्वाभाविक विराम के लिए अल्पविराम (,) और पूर्णविराम (।) लगाएं। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
+4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
+5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
+6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
+7. "image_prompts": 6 detailed English prompts (list of 6 strings) जो scenic Hindu temple architecture, glowing diyas, sacred lotus, Himalayan sunrise, Ganga aarti, aur divine spiritual atmosphere (vertical 9:16, no human faces, no text) दिखाएं।
     """
 
     for attempt in range(2):
@@ -366,36 +366,47 @@ def create_rich_temple_aura_art(scene_idx=0):
 
 
 def get_verified_devotional_gallery(deity_keyword):
-    # Direct Wikimedia Commons raw file URLs (avoids /thumb/ rate-limits)
-    verified_gallery = {
-        "Shiva": [
-            "https://upload.wikimedia.org/wikipedia/commons/3/30/Kedarnath_Temple_in_Rainy_season.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/5/56/Kedarnath_Temple_2014.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/a/a3/Mount_Kailash_north.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/1/1d/Diya_deepavali.jpg",
-        ],
-        "Krishna": [
-            "https://upload.wikimedia.org/wikipedia/commons/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/4/4e/Krishna_and_Radha_in_a_Pavilion.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/1/1d/Diya_deepavali.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/9/9a/Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
-        ],
-        "Hanuman": [
-            "https://upload.wikimedia.org/wikipedia/commons/1/1d/Diya_deepavali.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/3/30/Kedarnath_Temple_in_Rainy_season.jpg",
-            "https://upload.wikimedia.org/wikipedia/commons/a/a3/Mount_Kailash_north.jpg",
-        ],
-    }
-    pool = verified_gallery.get(deity_keyword, verified_gallery["Krishna"]).copy()
-    random.shuffle(pool)
-    return pool
+    # Live Wikimedia Commons API query using official bot User-Agent (returns 16+ real HD temple/deity URLs)
+    queries = [
+        f"{deity_keyword} Hindu",
+        "Hindu temple India",
+        "Ganga Aarti Varanasi",
+        "Diya lamp Diwali",
+        "Kedarnath temple",
+        "Vrindavan temple",
+    ]
+    urls = []
+    for q in queries:
+        if len(urls) >= 16:
+            break
+        try:
+            r = requests.get(
+                "https://commons.wikimedia.org/w/api.php",
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "generator": "search",
+                    "gsrsearch": f"filetype:bitmap {q}",
+                    "gsrnamespace": 6,
+                    "gsrlimit": 6,
+                    "prop": "imageinfo",
+                    "iiprop": "url|size",
+                },
+                headers=WIKIMEDIA_BOT_HEADERS,
+                timeout=12,
+            ).json()
+            for p in r.get("query", {}).get("pages", {}).values():
+                info = p.get("imageinfo", [{}])[0]
+                u = info.get("url", "")
+                w = info.get("width", 0)
+                if u.lower().endswith((".jpg", ".jpeg", ".png")) and 500 <= w <= 4000 and u not in urls:
+                    urls.append(u)
+        except Exception as e:
+            print("Commons API warning:", e, flush=True)
+
+    print(f"Fetched {len(urls)} live HD devotional images from Wikimedia Commons.", flush=True)
+    random.shuffle(urls)
+    return urls
 
 
 def split_into_short_captions(script_text):
@@ -541,7 +552,7 @@ def generate_moving_scene_clips(prompts, script_text, total_audio_duration, deit
                 print(f"Pollinations retry for Scene {i+1}: {e}", flush=True)
                 time.sleep(3)
 
-        # 2. Verified HD Temple & Devotional Gallery fallback (direct raw Wikimedia files)
+        # 2. Verified HD Temple & Devotional Gallery fallback (live Wikimedia Commons API)
         if base_img is None and gallery_urls:
             while gallery_urls:
                 g_url = gallery_urls.pop(0)
