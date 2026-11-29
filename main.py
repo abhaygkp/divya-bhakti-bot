@@ -92,12 +92,12 @@ def get_hindi_font(size=44):
     if not os.path.exists(font_path):
         try:
             url = "https://github.com/googlefonts/noto-fonts/raw/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Bold.ttf"
-            r = requests.get(url, timeout=30)
+            r = requests.get(url, timeout=15)
             if r.status_code == 200 and len(r.content) > 10000:
                 with open(font_path, "wb") as f:
                     f.write(r.content)
         except Exception as e:
-            print("Font download warning:", e)
+            print("Font download warning:", e, flush=True)
 
     if os.path.exists(font_path):
         return ImageFont.truetype(font_path, size)
@@ -125,16 +125,14 @@ def generate_content():
     2. "deity_keyword": "{deity_kw}"
     3. "script": शुद्ध देवनागरी हिंदी (Devanagari Hindi script) में 65-80 शब्दों का emotional और natural voiceover text। छोटे और भावपूर्ण वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर, bracket या emoji न लिखें)।
     4. "description": 2-3 लाइनों का आकर्षक SEO-optimized हिंदी Facebook description जिसमें मुख्य keywords शामिल हों और दर्शकों से 'राधे राधे' या 'हर हर महादेव' कमेंट करने को कहा गया हो।
-    5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में (जैसे "Shri Krishna Suvichar, Morning Bhakti Video, Hindi Spiritual Quotes, Sanatan Dharma, Divya Bhakti Sansar")।
-    6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में (जैसे "#Bhakti #Mahadev #ShriKrishna #Suvichar #SanatanDharma #BhaktiReels #SpiritualIndia #MorningMotivation #ViralReels #DivyaBhaktiSansar")।
-    7. "image_prompts": 4 detailed English prompts (list of 4 strings) जो इस script के scenes के हिसाब से realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
+    5. "seo_tags": 8-10 high-search Facebook/YouTube bhakti keywords comma-separated string में।
+    6. "hashtags": 10 high-reach trending bhakti hashtags space-separated string में।
+    7. "image_prompts": 4 detailed English prompts (list of 4 strings) जो realistic Indian temple photography aur divine Hindu devotional painting (vertical 9:16, no text) दिखाएं।
     """
 
-    models_to_try = ["gemini-3.8-flash", "gemini-3.1-pro-preview"]
-    for attempt in range(4):
-        model_name = models_to_try[attempt % len(models_to_try)]
+    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
         try:
-            print(f"Generating SEO content with {model_name} (attempt {attempt + 1})...")
+            print(f"Generating SEO content with {model_name}...", flush=True)
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
@@ -150,10 +148,9 @@ def generate_content():
             data["caption"] = format_full_seo_caption(data)
             return data
         except Exception as e:
-            print(f"Gemini busy/error ({model_name}): {e}")
-            time.sleep(5)
+            print(f"Gemini skipped ({model_name}): {e}", flush=True)
 
-    print("Gemini servers are busy. Using built-in SEO Hindi bhakti script...")
+    print("Using built-in SEO Hindi bhakti script...", flush=True)
     fallback = random.choice(FALLBACK_SCRIPTS).copy()
     fallback["caption"] = format_full_seo_caption(fallback)
     return fallback
@@ -166,7 +163,7 @@ def build_natural_hindi_text(text):
     return cleaned
 
 
-async def try_edge_tts(text, output_file, voice):
+async def _edge_tts_worker(text, output_file, voice):
     natural_text = build_natural_hindi_text(text)
     communicate = edge_tts.Communicate(
         natural_text,
@@ -175,6 +172,10 @@ async def try_edge_tts(text, output_file, voice):
         pitch="-2Hz",
     )
     await communicate.save(output_file)
+
+
+async def try_edge_tts_with_timeout(text, output_file, voice, timeout_sec=25):
+    await asyncio.wait_for(_edge_tts_worker(text, output_file, voice), timeout=timeout_sec)
 
 
 def split_text_chunks(text, max_len=170):
@@ -212,6 +213,7 @@ def create_ambient_flute_pad(duration_sec, output_file="ambient_bg.mp3"):
             output_file,
         ],
         check=True,
+        timeout=30,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
@@ -223,22 +225,18 @@ def create_voiceover(text, output_file="voice.mp3"):
     voice_ready = False
 
     for voice in ["hi-IN-SwaraNeural", "hi-IN-MadhurNeural"]:
-        for attempt in range(2):
-            try:
-                print(f"Trying natural Edge-TTS ({voice}, attempt {attempt + 1})...")
-                asyncio.run(try_edge_tts(text, raw_voice, voice))
-                if os.path.exists(raw_voice) and os.path.getsize(raw_voice) > 1000:
-                    print(f"Natural voiceover created via {voice}.")
-                    voice_ready = True
-                    break
-            except Exception as e:
-                print(f"Edge-TTS {voice} failed: {e}")
-                time.sleep(2)
-        if voice_ready:
-            break
+        try:
+            print(f"Trying Edge-TTS ({voice}, max 25s timeout)...", flush=True)
+            asyncio.run(try_edge_tts_with_timeout(text, raw_voice, voice, timeout_sec=25))
+            if os.path.exists(raw_voice) and os.path.getsize(raw_voice) > 1000:
+                print(f"Natural voiceover created via {voice}.", flush=True)
+                voice_ready = True
+                break
+        except Exception as e:
+            print(f"Edge-TTS {voice} skipped/timed out: {e}", flush=True)
 
     if not voice_ready:
-        print("Falling back to Google Hindi TTS...")
+        print("Using fast Google Hindi TTS fallback...", flush=True)
         chunks = split_text_chunks(text, max_len=170)
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -247,10 +245,10 @@ def create_voiceover(text, output_file="voice.mp3"):
             for chunk in chunks:
                 q = urllib.parse.quote(chunk)
                 tts_url = f"https://translate.google.com/translate_tts?ie=UTF-8&q={q}&tl=hi&client=tw-ob"
-                r = requests.get(tts_url, headers=headers, timeout=30)
+                r = requests.get(tts_url, headers=headers, timeout=15)
                 if r.status_code == 200 and len(r.content) > 500:
                     out_f.write(r.content)
-                time.sleep(0.5)
+                time.sleep(0.3)
 
     probe = AudioFileClip(raw_voice)
     dur = probe.duration
@@ -271,10 +269,11 @@ def create_voiceover(text, output_file="voice.mp3"):
             output_file,
         ],
         check=True,
+        timeout=30,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    print("Studio voice + spiritual background audio mixed successfully.")
+    print("Studio voice + spiritual background audio mixed successfully.", flush=True)
 
 
 def fit_to_vertical_9_16(img):
@@ -327,7 +326,7 @@ def fetch_wikimedia_devotional_images(deity_keyword, count=4):
                 "https://commons.wikimedia.org/w/api.php",
                 params=params,
                 headers=headers,
-                timeout=20,
+                timeout=12,
             ).json()
             pages = r.get("query", {}).get("pages", {}).values()
             for p in pages:
@@ -345,7 +344,7 @@ def fetch_wikimedia_devotional_images(deity_keyword, count=4):
                     if len(urls) >= count * 2:
                         break
         except Exception as e:
-            print("Wikimedia search warning:", e)
+            print("Wikimedia search warning:", e, flush=True)
         if len(urls) >= count * 2:
             break
 
@@ -422,43 +421,40 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
         base_img = None
 
         encoded_prompt = urllib.parse.quote(full_prompt)
-        for attempt in range(2):
-            try:
-                seed = random.randint(1, 999999)
-                url = (
-                    f"https://image.pollinations.ai/prompt/{encoded_prompt}"
-                    f"?width=720&height=1280&model=flux&seed={seed}&nologo=true"
-                )
-                r = requests.get(url, headers=headers, timeout=30)
-                if r.status_code == 200 and len(r.content) > 8000:
-                    raw = Image.open(io.BytesIO(r.content))
-                    base_img = fit_to_vertical_9_16(raw)
-                    print(f"Image {i+1} generated via Pollinations AI.")
-                    break
-            except Exception as e:
-                print(f"Pollinations attempt {attempt+1} skipped for Image {i+1}: {e}")
-                time.sleep(2)
+        try:
+            seed = random.randint(1, 999999)
+            url = (
+                f"https://image.pollinations.ai/prompt/{encoded_prompt}"
+                f"?width=720&height=1280&model=flux&seed={seed}&nologo=true"
+            )
+            r = requests.get(url, headers=headers, timeout=18)
+            if r.status_code == 200 and len(r.content) > 8000:
+                raw = Image.open(io.BytesIO(r.content))
+                base_img = fit_to_vertical_9_16(raw)
+                print(f"Image {i+1} generated via Pollinations AI.", flush=True)
+        except Exception as e:
+            print(f"Pollinations skipped for Image {i+1}: {e}", flush=True)
 
         if base_img is None and wiki_urls:
             while wiki_urls:
                 w_url = wiki_urls.pop(0)
                 try:
-                    r = requests.get(w_url, headers=headers, timeout=25)
+                    r = requests.get(w_url, headers=headers, timeout=15)
                     if r.status_code == 200 and len(r.content) > 10000:
                         raw = Image.open(io.BytesIO(r.content))
                         base_img = fit_to_vertical_9_16(raw)
-                        print(f"Image {i+1} loaded from real Wikimedia devotional gallery.")
+                        print(f"Image {i+1} loaded from real Wikimedia devotional gallery.", flush=True)
                         break
                 except Exception as e:
-                    print(f"Wikimedia download retry: {e}")
+                    print(f"Wikimedia download retry: {e}", flush=True)
 
         if base_img is None:
-            print(f"Using emergency gradient for Image {i+1}.")
+            print(f"Using fallback gradient for Image {i+1}.", flush=True)
             base_img = Image.new("RGB", (720, 1280), (45, 18, 8))
 
         scene_quote = sentences[i] if i < len(sentences) else sentences[-1]
         final_img = add_hindi_overlay(base_img, scene_quote)
-        final_img.save(filename, "JPEG", quality=93)
+        final_img.save(filename, "JPEG", quality=92)
         image_files.append(filename)
 
     return image_files
@@ -466,29 +462,26 @@ def generate_images(prompts, script_text, deity_keyword="Krishna"):
 
 def build_video(image_files, audio_file="voice.mp3", output_video="final_bhakti_reel.mp4"):
     audio = AudioFileClip(audio_file)
-    total_duration = audio.duration + 0.8
+    total_duration = audio.duration + 0.6
     clip_duration = total_duration / len(image_files)
 
     clips = []
     for idx, img_path in enumerate(image_files):
         img = Image.open(img_path).convert("RGB").resize((720, 1280))
-        img_array = np.array(img)
-
-        clip = ImageClip(img_array).set_duration(clip_duration)
-        clip = clip.resize(lambda t: 1.0 + 0.05 * (t / clip_duration))
-        clip = clip.set_position(("center", "center"))
+        clip = ImageClip(np.array(img)).set_duration(clip_duration)
         if idx > 0:
-            clip = clip.crossfadein(0.5)
+            clip = clip.crossfadein(0.4)
         clips.append(clip)
 
-    final_clip = concatenate_videoclips(clips, method="compose", padding=-0.5)
+    final_clip = concatenate_videoclips(clips, method="compose", padding=-0.4)
     final_clip = final_clip.set_audio(audio)
     final_clip.write_videofile(
         output_video,
         fps=24,
         codec="libx264",
         audio_codec="aac",
-        preset="medium",
+        preset="ultrafast",
+        threads=4,
         logger=None,
     )
     audio.close()
@@ -500,23 +493,23 @@ def resolve_page_credentials():
     me_res = requests.get(
         "https://graph.facebook.com/v21.0/me",
         params={"access_token": FB_ACCESS_TOKEN, "fields": "id,name"},
-        timeout=30,
+        timeout=20,
     ).json()
 
     if me_res.get("id") == FB_PAGE_ID or "दिव्य भक्ति" in me_res.get("name", ""):
-        print(f"Verified direct Page token for: {me_res.get('name')} ({me_res.get('id')})")
+        print(f"Verified direct Page token for: {me_res.get('name')} ({me_res.get('id')})", flush=True)
         return me_res["id"], FB_ACCESS_TOKEN
 
     accounts_res = requests.get(
         "https://graph.facebook.com/v21.0/me/accounts",
         params={"access_token": FB_ACCESS_TOKEN, "limit": 100},
-        timeout=30,
+        timeout=20,
     ).json()
 
     pages = accounts_res.get("data", [])
     for page in pages:
         if page.get("id") == FB_PAGE_ID or "दिव्य भक्ति" in page.get("name", ""):
-            print(f"Selected Page: {page.get('name')} ({page.get('id')})")
+            print(f"Selected Page: {page.get('name')} ({page.get('id')})", flush=True)
             return page["id"], page["access_token"]
 
     raise RuntimeError(f"Could not verify Page {FB_PAGE_ID} from token: {me_res}")
@@ -524,7 +517,7 @@ def resolve_page_credentials():
 
 def post_to_facebook(video_path, title, caption):
     target_page_id, page_token = resolve_page_credentials()
-    print(f"Uploading video to Page ID: {target_page_id}")
+    print(f"Uploading video to Page ID: {target_page_id}", flush=True)
 
     url = f"https://graph-video.facebook.com/v21.0/{target_page_id}/videos"
     payload = {
@@ -534,37 +527,36 @@ def post_to_facebook(video_path, title, caption):
     }
     with open(video_path, "rb") as video_file:
         files = {"source": ("bhakti_reel.mp4", video_file, "video/mp4")}
-        response = requests.post(url, data=payload, files=files, timeout=180)
+        response = requests.post(url, data=payload, files=files, timeout=120)
     result = response.json()
-    print("Facebook Response:", result)
+    print("Facebook Response:", result, flush=True)
     if response.status_code != 200 or "error" in result:
         raise RuntimeError(f"Facebook API Error: {result}")
 
 
 if __name__ == "__main__":
-    print("1. SEO Bhakti script, title, hashtags aur keywords ban rahe hain...")
+    print("1. SEO Bhakti script, title, hashtags aur keywords ban rahe hain...", flush=True)
     data = generate_content()
-    print("Title:", data.get("title", ""))
-    print("Script:", data["script"])
-    print("SEO Caption:\n", data["caption"])
+    print("Title:", data.get("title", ""), flush=True)
+    print("Script:", data["script"], flush=True)
 
-    print("2. Natural human-like Hindi voiceover + background music ban raha hai...")
+    print("2. Natural human-like Hindi voiceover + background music ban raha hai...", flush=True)
     create_voiceover(data["script"])
 
-    print("3. Real HD devotional images + Hindi captions taiyar ho rahe hain...")
+    print("3. Real HD devotional images + Hindi captions taiyar ho rahe hain...", flush=True)
     images = generate_images(
         data["image_prompts"],
         data["script"],
         data.get("deity_keyword", "Krishna"),
     )
 
-    print("4. Final video render ho rahi hai...")
+    print("4. Final video render ho rahi hai...", flush=True)
     video_file = build_video(images)
 
-    print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...")
+    print("5. Divya Bhakti Sansar par SEO post ke saath video upload ho raha hai...", flush=True)
     post_to_facebook(
         video_file,
         data.get("title", "दिव्य भक्ति संदेश"),
         data["caption"],
     )
-    print("Done! Video successfully posted with full SEO.")
+    print("Done! Video successfully posted with full SEO.", flush=True)
