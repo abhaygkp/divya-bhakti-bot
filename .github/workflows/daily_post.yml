@@ -29,3 +29,10 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
         run: python main.py
+
+      - name: Upload Preview Video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhakti-video-preview
+          path: final_bhakti_reel.mp4
