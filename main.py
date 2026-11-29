@@ -1,10 +1,10 @@
 import os
 import io
 import re
+import glob
 import json
 import time
 import math
-import base64
 import asyncio
 import random
 import textwrap
@@ -17,7 +17,6 @@ if not hasattr(Image, "ANTIALIAS"):
 import requests
 import numpy as np
 from google import genai
-from google.genai import types
 import edge_tts
 from moviepy.editor import (
     VideoFileClip,
@@ -30,8 +29,21 @@ FB_PAGE_ID = os.environ["FB_PAGE_ID"].strip()
 FB_ACCESS_TOKEN = os.environ["FB_ACCESS_TOKEN"].strip()
 
 BOT_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "User-Agent": "DivyaBhaktiBot/1.0 (https://github.com/abhaygkp/divya-bhakti-bot; mailto:abhay@example.com)",
+    "Accept": "*/*",
 }
+
+# Verified fast CDN devotional & spiritual visuals (never blocked on GitHub Actions)
+VERIFIED_VISUAL_URLS = [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Kedarnath_Temple_in_Rainy_season.jpg/960px-Kedarnath_Temple_in_Rainy_season.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg/960px-Evening_Ganga_Aarti_at_Dashashwamedh_Ghat%2C_Varanasi.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Prem_Mandir%2C_Vrindavan%2C_India.jpg/960px-Prem_Mandir%2C_Vrindavan%2C_India.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Krishna_and_Radha_in_a_Pavilion.jpg/960px-Krishna_and_Radha_in_a_Pavilion.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg/960px-Raja_Ravi_Varma_-_Krishna_as_Envoy.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Mount_Kailash_north.jpg/960px-Mount_Kailash_north.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg/960px-Ganga_Aarti_at_Har_Ki_Pauri%2C_Haridwar.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Diya_deepavali.jpg/960px-Diya_deepavali.jpg",
+]
 
 FALLBACK_SCRIPTS = [
     {
@@ -41,15 +53,6 @@ FALLBACK_SCRIPTS = [
         "description": "कर्म करो और फल की चिंता प्रभु श्रीकृष्ण पर छोड़ दो। जीवन की हर उलझन को दूर करने वाला श्रीमद्भगवद्गीता का दिव्य संदेश। कमेंट में 'राधे राधे' जरूर लिखें! 🙏✨",
         "seo_tags": "Shri Krishna Suvichar, Bhagavad Gita Quotes in Hindi, Radhe Radhe Status, Morning Bhakti Video, Krishna Vani, Sanatan Dharma, Hindi Motivational Video, Divya Bhakti Sansar",
         "hashtags": "#ShriKrishna #BhagavadGita #RadheRadhe #KrishnaVani #BhaktiReels #Suvichar #SanatanDharma #SpiritualIndia #MorningMotivation #DivyaBhaktiSansar",
-        "image_prompts": [
-            "Divine golden bamboo flute with vibrant peacock feather resting on pink lotus petals beside Yamuna river at golden sunrise, realistic Indian devotional art, vertical 9:16, no text",
-            "Sacred open Bhagavad Gita book on carved wooden stand surrounded by glowing brass oil diyas and marigold flowers, warm divine sunbeams, vertical 9:16, no text",
-            "Magnificent ancient Prem Mandir temple in Vrindavan illuminated with warm golden lights at twilight, peaceful spiritual atmosphere, vertical 9:16, realistic photography",
-            "Glowing golden brass oil lamps diyas arranged on ancient stone temple steps with rose petals at dusk, warm bokeh light, vertical 9:16, hyper realistic",
-            "Divine golden sunrays piercing through morning mist over sacred river Ganga at Varanasi ghats with temple spires, vertical 9:16, cinematic 8k",
-            "Ornate ancient Indian brass temple bells hanging in golden sunlight with incense smoke rising gently, peaceful spiritual mood, vertical 9:16, realistic",
-            "Radiant golden sunrise over sacred temple kalash dome with glowing divine aura in sky, serene spiritual artwork, vertical 9:16, no text"
-        ],
     },
     {
         "title": "महादेव की कृपा से हर संकट दूर होगा 🔱 | Har Har Mahadev Bhakti Status",
@@ -58,15 +61,6 @@ FALLBACK_SCRIPTS = [
         "description": "जिनके सिर पर महादेव का हाथ है, उन्हें किसी संकट से डरने की क्या बात है। भोलेनाथ की कृपा पाने के लिए यह दिव्य संदेश जरूर सुनें। कमेंट में 'हर हर महादेव' लिखें! 🔱🕉️",
         "seo_tags": "Har Har Mahadev Status, Lord Shiva Bhakti Video, Bholenath Suvichar, Kedarnath Darshan, Shiv Shakti Quotes, Morning Bhakti Sandesh, Sanatan Dharma, Divya Bhakti Sansar",
         "hashtags": "#HarHarMahadev #Mahadev #Bholenath #ShivShakti #OmNamahShivaya #BhaktiReels #Suvichar #SanatanDharma #ViralBhakti #DivyaBhaktiSansar",
-        "image_prompts": [
-            "Majestic ancient Kedarnath temple surrounded by snow-capped Himalayan peaks bathed in golden morning sunbeams, vertical 9:16, realistic photography",
-            "Sacred black stone Shivling adorned with fresh green bilva leaves, rudraksha beads and glowing brass oil diyas inside temple sanctum, vertical 9:16, realistic",
-            "Sacred iron Trishul and Damru silhouette against dramatic golden sunrise clouds in snow-covered Himalayas, spiritual atmosphere, vertical 9:16, cinematic 8k",
-            "Grand evening Ganga Aarti at Dashashwamedh Ghat Varanasi with glowing multi-tiered fire lamps and reflections on river, vertical 9:16, realistic",
-            "Sacred snow-covered Mount Kailash glowing in golden dawn light with serene turquoise lake below, spiritual landscape, vertical 9:16, 8k",
-            "Ancient stone Shiva temple courtyard with glowing oil diyas, incense smoke and warm golden light rays, peaceful devotional mood, vertical 9:16",
-            "Crescent moon shining softly above snow-capped Himalayan mountain peak at twilight with golden spiritual glow, vertical 9:16, realistic"
-        ],
     },
     {
         "title": "संकट मोचन हनुमान जी की अद्भुत शक्ति 🚩 | Jai Bajrangbali Bhakti Video",
@@ -75,15 +69,6 @@ FALLBACK_SCRIPTS = [
         "description": "संकट कटे मिटे सब पीरा, जो सुमिरै हनुमत बलबीरा। बजरंगबली की कृपा और सकारात्मक ऊर्जा के लिए इस वीडियो को शेयर करें। कमेंट में 'जय श्री राम' लिखें! 🚩🙏",
         "seo_tags": "Jai Hanuman Status, Bajrangbali Bhakti Video, Hanuman Chalisa Benefits, Jai Shri Ram Quotes, Sankat Mochan Hanuman, Morning Devotional Video, Divya Bhakti Sansar",
         "hashtags": "#JaiHanuman #Bajrangbali #JaiShriRam #SankatMochan #HanumanChalisa #BhaktiReels #Suvichar #SanatanDharma #SpiritualVibes #DivyaBhaktiSansar",
-        "image_prompts": [
-            "Ornate golden Gada mace resting on carved stone pedestal surrounded by glowing oil diyas and marigold flowers at sunrise, vertical 9:16, realistic 8k",
-            "Grand ancient Hindu temple illuminated with hundreds of glowing clay diyas at dusk, warm golden spiritual atmosphere, vertical 9:16, realistic photography",
-            "Sacred saffron Hindu temple flag fluttering gracefully against golden sunrise clouds over ancient mandir spire, vertical 9:16, cinematic 8k",
-            "Glowing brass diya flame with fresh orange marigold garlands and vermilion tilak on temple altar, warm divine lighting, vertical 9:16, hyper realistic",
-            "Majestic golden sunrise rays shining behind ancient Indian temple tower with flying birds in peaceful morning sky, vertical 9:16, realistic",
-            "Traditional Indian temple courtyard with rows of glowing oil lamps and fragrant incense smoke at evening prayer, vertical 9:16, realistic",
-            "Sacred mountain peak glowing in golden sunrise light with divine sunbeams radiating across sky, spiritual devotional art, vertical 9:16"
-        ],
     },
 ]
 
@@ -135,14 +120,13 @@ def generate_content():
     एक 40 सेकंड की Facebook Reel ('Divya Bhakti Sansar' पेज के लिए) का high-SEO कंटेंट बनाएं।
     विषय: {chosen_topic}
     
-    सिर्फ valid JSON format में जवाब दें, जिसमें यह 7 keys हों:
+    सिर्फ valid JSON format में जवाब दें, जिसमें यह 6 keys हों:
     1. "title": High-CTR SEO Facebook Video Title (हिंदी + English keywords mix, 6-10 शब्द)।
     2. "deity_keyword": "{deity_kw}"
     3. "script": शुद्ध देवनागरी हिंदी में 65-80 शब्दों का emotional और natural voiceover text। 5-6 छोटे वाक्य लिखें। अंत में बोलें: 'ऐसे ही दिव्य विचारों के लिए, हमारे भक्ति पेज को फॉलो करें।' (कोई English अक्षर या emoji न लिखें)।
     4. "description": 2-3 लाइनों का SEO-optimized हिंदी Facebook description।
     5. "seo_tags": 8-10 high-search bhakti keywords comma-separated string में।
     6. "hashtags": 10 trending bhakti hashtags space-separated string में।
-    7. "image_prompts": 7 detailed English prompts (list of 7 strings) जो scenic Indian temple architecture, glowing diyas, sacred lotus, Himalayan sunrise, Ganga aarti, flute & peacock feather, aur divine spiritual atmosphere (vertical 9:16, no human faces, no text) दिखाएं।
     """
 
     for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
@@ -276,6 +260,29 @@ def split_into_short_captions(script_text):
     return chunks
 
 
+def fit_to_vertical_9_16(img):
+    target_w, target_h = 720, 1280
+    img = img.convert("RGB")
+    w, h = img.size
+
+    bg = img.resize((target_w, target_h), Image.Resampling.LANCZOS).filter(
+        ImageFilter.GaussianBlur(radius=22)
+    )
+    bg_arr = (np.array(bg, dtype=np.float32) * 0.55).astype(np.uint8)
+    canvas = Image.fromarray(bg_arr)
+
+    scale = max(target_w / w, target_h / h)
+    if w / h > 1.1:
+        scale = min((target_w * 1.15) / w, target_h / h)
+
+    new_w, new_h = int(w * scale), int(h * scale)
+    fg = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+    x = (target_w - new_w) // 2
+    y = (target_h - new_h) // 2
+    canvas.paste(fg, (x, y))
+    return canvas
+
+
 def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", page_title="दिव्य भक्ति संसार"):
     w, h = 720, 1280
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -330,60 +337,7 @@ def create_caption_overlay_png(sentence_text, out_png="caption_overlay.png", pag
     return out_png
 
 
-def generate_image_with_gemini_api(client, prompt_text, out_jpg):
-    full_prompt = (
-        f"{prompt_text}, vertical 9:16 portrait aspect ratio, realistic Indian devotional photography "
-        "and divine spiritual art, warm golden lighting, ultra detailed 8k, no text, no watermark"
-    )
-
-    # 1. Try official Imagen 3 via Gemini API
-    for imagen_model in ["imagen-3.0-generate-002", "imagen-3.0-fast-generate-001"]:
-        try:
-            res = client.models.generate_images(
-                model=imagen_model,
-                prompt=full_prompt,
-                config=types.GenerateImagesConfig(
-                    number_of_images=1,
-                    aspect_ratio="9:16",
-                    output_mime_type="image/jpeg",
-                ),
-            )
-            if res.generated_images:
-                img_bytes = res.generated_images[0].image.image_bytes
-                img = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((720, 1280), Image.Resampling.LANCZOS)
-                img.save(out_jpg, "JPEG", quality=93)
-                print(f"Generated AI image via {imagen_model}.", flush=True)
-                return True
-        except Exception as e:
-            print(f"{imagen_model} skipped: {e}", flush=True)
-
-    # 2. Try Gemini native image generation models
-    for gem_img_model in ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]:
-        try:
-            res = client.models.generate_content(
-                model=gem_img_model,
-                contents=full_prompt,
-                config=types.GenerateContentConfig(
-                    response_modalities=["IMAGE"],
-                ),
-            )
-            for cand in getattr(res, "candidates", []) or []:
-                for part in getattr(cand.content, "parts", []) or []:
-                    if getattr(part, "inline_data", None) and part.inline_data.data:
-                        raw_bytes = part.inline_data.data
-                        if isinstance(raw_bytes, str):
-                            raw_bytes = base64.b64decode(raw_bytes)
-                        img = Image.open(io.BytesIO(raw_bytes)).convert("RGB").resize((720, 1280), Image.Resampling.LANCZOS)
-                        img.save(out_jpg, "JPEG", quality=93)
-                        print(f"Generated AI image via {gem_img_model}.", flush=True)
-                        return True
-        except Exception as e:
-            print(f"{gem_img_model} skipped: {e}", flush=True)
-
-    return False
-
-
-def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, scene_idx, out_mp4):
+def animate_image_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, scene_idx, out_mp4):
     fps = 24
     total_frames = max(24, int(math.ceil(duration_sec * fps)))
     if scene_idx % 2 == 0:
@@ -418,39 +372,106 @@ def animate_scene_to_moving_clip(bg_jpg_path, overlay_png_path, duration_sec, sc
     return out_mp4
 
 
-def generate_ai_video_scenes(prompts, script_text, total_audio_duration):
-    client = genai.Client(api_key=GEMINI_API_KEY)
+def process_local_video_scene(raw_vid_path, overlay_png, duration_sec, out_mp4):
+    filter_complex = (
+        "[0:v]scale=720:1280:force_original_aspect_ratio=increase,"
+        "crop=720:1280,setsar=1[bg];"
+        "[bg][1:v]overlay=0:0,format=yuv420p[out]"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-stream_loop", "-1",
+            "-i", raw_vid_path,
+            "-i", overlay_png,
+            "-filter_complex", filter_complex,
+            "-map", "[out]",
+            "-t", f"{duration_sec:.2f}",
+            "-an",
+            "-r", "24",
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-pix_fmt", "yuv420p",
+            out_mp4,
+        ],
+        check=True,
+        timeout=60,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return out_mp4
+
+
+def prepare_visual_pool(needed_count):
+    # Priority 1: Any .mp4 or .jpg/.png inside repo's assets/ folder
+    local_mp4s = sorted(glob.glob("assets/*.mp4") + glob.glob("assets/*.MP4"))
+    if local_mp4s:
+        random.shuffle(local_mp4s)
+        print(f"Using {len(local_mp4s)} local .mp4 videos from assets/ folder.", flush=True)
+        return [("video", p) for p in local_mp4s]
+
+    local_imgs = sorted(
+        glob.glob("assets/*.jpg") + glob.glob("assets/*.jpeg") + glob.glob("assets/*.png")
+    )
+    if local_imgs:
+        random.shuffle(local_imgs)
+        pool = []
+        for idx, img_p in enumerate(local_imgs):
+            out_bg = f"local_bg_{idx}.jpg"
+            fit_to_vertical_9_16(Image.open(img_p)).save(out_bg, "JPEG", quality=93)
+            pool.append(("image", out_bg))
+        print(f"Using {len(pool)} local images from assets/ folder.", flush=True)
+        return pool
+
+    # Priority 2: Verified fast devotional HD gallery (with polite 1.5s spacing)
+    urls = VERIFIED_VISUAL_URLS.copy()
+    random.shuffle(urls)
+    downloaded_imgs = []
+    for idx, u in enumerate(urls):
+        if len(downloaded_imgs) >= needed_count:
+            break
+        try:
+            r = requests.get(u, headers=BOT_HEADERS, timeout=15)
+            if r.status_code == 200 and len(r.content) > 10000:
+                out_bg = f"cdn_bg_{idx}.jpg"
+                raw_img = Image.open(io.BytesIO(r.content))
+                fit_to_vertical_9_16(raw_img).save(out_bg, "JPEG", quality=93)
+                downloaded_imgs.append(("image", out_bg))
+                print(f"Loaded HD devotional visual {len(downloaded_imgs)}/{needed_count}.", flush=True)
+                time.sleep(1.5)
+        except Exception as e:
+            print(f"Visual download retry: {e}", flush=True)
+
+    if not downloaded_imgs:
+        raise RuntimeError(
+            "External gallery unreachable. Please upload 5-6 .jpg or .mp4 files inside an 'assets/' folder in your repo."
+        )
+    return downloaded_imgs
+
+
+def generate_video_scenes(script_text, total_audio_duration):
     caption_chunks = split_into_short_captions(script_text)
     num_scenes = max(4, min(len(caption_chunks), 8))
     scene_duration = (total_audio_duration + 0.5) / num_scenes
 
+    visual_pool = prepare_visual_pool(num_scenes)
     clip_files = []
-    last_good_bg = None
 
     for i in range(num_scenes):
-        bg_path = f"scene_bg_{i}.jpg"
+        kind, src_path = visual_pool[i % len(visual_pool)]
         ov_path = f"scene_ov_{i}.png"
-        mp4_path = f"scene_clip_{i}.mp4"
-
-        prompt_text = prompts[i % len(prompts)]
-        print(f"Creating AI image {i+1}/{num_scenes} from prompt...", flush=True)
-        ok = generate_image_with_gemini_api(client, prompt_text, bg_path)
-
-        if ok:
-            last_good_bg = bg_path
-            time.sleep(2.5)
-        elif last_good_bg and os.path.exists(last_good_bg):
-            # Reuse a previously generated genuine AI image with opposite zoom direction
-            Image.open(last_good_bg).save(bg_path, "JPEG", quality=93)
-        else:
-            raise RuntimeError("Gemini Image API did not return an image—check GEMINI_API_KEY quota/billing.")
+        out_mp4 = f"scene_clip_{i}.mp4"
 
         scene_quote = caption_chunks[i] if i < len(caption_chunks) else caption_chunks[-1]
         create_caption_overlay_png(scene_quote, out_png=ov_path)
 
-        animate_scene_to_moving_clip(bg_path, ov_path, scene_duration, i, mp4_path)
-        print(f"Scene {i+1}/{num_scenes} rendered into moving HD video clip!", flush=True)
-        clip_files.append(mp4_path)
+        if kind == "video":
+            process_local_video_scene(src_path, ov_path, scene_duration, out_mp4)
+        else:
+            animate_image_to_moving_clip(src_path, ov_path, scene_duration, i, out_mp4)
+
+        print(f"Scene {i+1}/{num_scenes} rendered cleanly!", flush=True)
+        clip_files.append(out_mp4)
 
     return clip_files
 
@@ -529,14 +550,13 @@ if __name__ == "__main__":
     voice_duration = probe_audio.duration
     probe_audio.close()
 
-    print("3. Prompt se AI devotional images aur moving video scenes ban rahe hain...", flush=True)
-    scene_clips = generate_ai_video_scenes(
-        data.get("image_prompts", FALLBACK_SCRIPTS[0]["image_prompts"]),
+    print("3. Moving HD devotional video scenes + Hindi captions taiyar ho rahe hain...", flush=True)
+    scene_clips = generate_video_scenes(
         data["script"],
         voice_duration,
     )
 
-    print("4. Final moving video render ho rahi hai...", flush=True)
+    print("4. Final video render ho rahi hai...", flush=True)
     video_file = build_final_video(scene_clips)
 
     # Testing mode: Facebook upload abhi band rakha gaya hai
